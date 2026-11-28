@@ -20,7 +20,7 @@ data class DailyPerformanceRow(val date: String, val balance: Double?, val pnl: 
 }
 
 fun buildDailyPerformanceRows(dailyPnl: List<ReconciledDailyPnl>, closingBalances: Map<String, Double>, cycles: List<BinancePositionCycle>): List<DailyPerformanceRow> {
-    val outcomes = cycles.filter { !it.isUnclosed && it.realizedPnl?.isFinite() == true }
+    val outcomes = cycles.filter { !it.isUnclosed && !it.firstObservedCycle && it.realizedPnl?.isFinite() == true }
         .groupBy { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(it.endTime)) }
         .mapValues { (_, closed) -> closed.count { (it.realizedPnl ?: 0.0) > 0.0 } to closed.count { (it.realizedPnl ?: 0.0) < 0.0 } }
     return dailyPnl.filter { it.selectedPnl.isFinite() }.sortedByDescending { it.date }.map { day ->
@@ -33,7 +33,7 @@ fun buildDailyPerformanceRows(dailyPnl: List<ReconciledDailyPnl>, closingBalance
 fun DailyPerformanceTable(rows: List<DailyPerformanceRow>) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Daily P&L history", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Balance is shown only when a closing balance was recorded. WL% uses closed Futures cycles with realized P&L; breakeven cycles are excluded.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Balance is shown only when a closing balance was recorded. WL% uses closed Futures cycles with realized P&L; breakeven and first-incomplete inferred cycles are excluded.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (rows.isEmpty()) Text("No daily records available for this period.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.horizontalScroll(rememberScrollState())) {
