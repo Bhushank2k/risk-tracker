@@ -27,6 +27,9 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
+
 /** Continue user-trade pagination only when the page is full and its last ID advances. */
 internal fun shouldContinueBinanceTradePage(
     pageSize: Int,
@@ -37,8 +40,6 @@ internal fun shouldContinueBinanceTradePage(
     require(pageLimit > 0) { "Page limit must be positive." }
     return pageSize >= pageLimit && lastId >= 0L && (fromId == null || lastId >= fromId)
 }
-import java.util.TimeZone
-import java.util.concurrent.TimeUnit
 
 
 data class BinancePortfolioBalance(val valueUsdt: Double, val assetsHeld: Int, val unpricedAssets: Int, val fetchedAt: Long)
