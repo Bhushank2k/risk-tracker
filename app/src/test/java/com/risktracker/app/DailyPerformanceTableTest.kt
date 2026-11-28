@@ -33,13 +33,13 @@ class DailyPerformanceTableTest {
         )
         val rows = buildDailyPerformanceRows(pnlRows, mapOf(day1 to 250.0), closedCycles)
         assertEquals(day2, rows[0].date)
-        assertEquals(-4.0, rows[0].pnl, 0.0)
+        assertEquals(-4.0, rows[0].pnl!!, 0.0)
         assertEquals(0.0, rows[0].winRatePercent!!, 0.0)
         assertEquals(50.0, rows[1].winRatePercent!!, 0.0)
         assertEquals(250.0, rows[1].balance!!, 0.0)
     }
 
-    @Test fun noBalanceOrClosedOutcomesShowsMissingRatherThanInventedValues() {
+    @Test fun noBalanceOrPnlShowsMissingRatherThanInventedValues() {
         val day = "2026-11-28"
         val rows = buildDailyPerformanceRows(
             listOf(ReconciledDailyPnl(day, null, null, null, 0.0, DailyPnlSource.MANUAL, null)),
@@ -49,3 +49,4 @@ class DailyPerformanceTableTest {
         assertNull(rows.single().winRatePercent)
     }
 }
+
