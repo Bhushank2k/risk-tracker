@@ -244,9 +244,10 @@ fun BinanceSyncScreen(onSynced: () -> Unit, onJournalImported: () -> Unit = {}, 
                         BinanceDailyWorker.schedule(context)
                         BinanceStatementWorker.schedule(context)
                         BinanceJournalWorker.schedule(context)
+                        BinanceJournalWorker.enqueueImmediate(context)
                         hasSaved = true
                         secret = ""
-                        status = "Credentials saved encrypted on this device. Binance trade history will sync automatically about every 6 hours and when you open Trading Analytics."
+                        status = "Credentials saved securely. The first trade-history sync has been queued now; background sync will continue about every 15 minutes when Android allows it."
                     } catch (e: Exception) { status = AppErrorMessage.from(e, "Could not save credentials securely.") }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Save & enable automatic sync") }
                 Text("Use a read-only API key. Keep trading and withdrawals disabled.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
