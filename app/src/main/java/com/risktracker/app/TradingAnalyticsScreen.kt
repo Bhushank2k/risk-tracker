@@ -208,6 +208,21 @@ fun TradingAnalyticsScreen(
                 Text("Daily sources are reconciled, not added: Binance takes precedence over manual P&L, then journal estimates. Futures includes realized P&L, fees, funding and insurance; Spot is FIFO-estimated and third-asset fees are not converted.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+                val cyclesForTable = remember(fills) { BinancePositionJournal.futuresCycles(fills) }
+                val visibleLedger = remember(dailyEntries, periodDays, now) { filterPnlEntriesForPeriod(dailyEntries, periodDays, now) }
+                val balanceByDate = remember(visibleLedger) {
+                    visibleLedger.mapNotNull { entry -> canonicalPnlDate(entry.date)?.let { it to entry.balance } }.toMap()
+                }
+                val includedDates = remember(reconciledDaily, visibleLedger, filtered) {
+                    (reconciledDaily.map { it.date } +
+                        visibleLedger.mapNotNull { canonicalPnlDate(it.date) } +
+                        filtered.map { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(it.time)) }).toSet()
+                }
+                val dailyTableRows = remember(reconciledDaily, balanceByDate, cyclesForTable, includedDates) {
+                    buildDailyPerformanceRows(reconciledDaily, balanceByDate, cyclesForTable, includedDates)
+                }
+                DailyPerformanceTable(dailyTableRows)
+
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AnalyticsMetric("Selected daily P&L", dailySnapshot.netPnl.usd(), Modifier.weight(1f),
                         if (dailySnapshot.netPnl >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
