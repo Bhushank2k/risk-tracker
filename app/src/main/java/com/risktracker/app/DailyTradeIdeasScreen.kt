@@ -1174,8 +1174,8 @@ internal object BinanceMarketScanner {
         val vwapAligned = lastSetup?.let { if (isLong) vwap != null && it.close > vwap else vwap != null && it.close < vwap }
         val emaAligned = lastSetup?.let { if (isLong) ema20 != null && it.close > ema20 else ema20 != null && it.close < ema20 }
         val liquiditySweep = hasScanLiquiditySweep(setupRows, isLong)
-        val structureAligned = plan.riskCodes.none { it == TradeIdeaRiskCode.STRUCTURE_NOT_CONFIRMED }
-        val orderBookValid = plan.riskCodes.none { it == TradeIdeaRiskCode.LOW_LIQUIDITY }
+        // Structure is represented by the trend-structure check below. Live
+        // spread/depth/imbalance are evaluated once by evaluateTradeIdeaEligibility.
         val candle = executionRows.lastOrNull()
         val priorAverageVolume = executionRows.dropLast(1).takeLast(20).map { it.volume }.average()
         val volumeRatio = if (priorAverageVolume > 0.0) (candle?.volume ?: 0.0) / priorAverageVolume else 0.0
@@ -1194,8 +1194,6 @@ internal object BinanceMarketScanner {
         val netR = if (risk > 0.0) tradeIdeaNetReturnR(grossR, plan.entry, risk, heldBars = 8, setupBarMinutes = when { plan.horizon.startsWith("Scalp", true) -> 5; plan.horizon.startsWith("Swing", true) -> 60; else -> 15 }) else Double.NaN
         return listOf(
             ("$trendInterval trend structure: " + (if (isLong) "higher highs + higher lows" else "lower highs + lower lows")) to trendAligned,
-            "1H swing structure aligned and 4H context not opposing" to structureAligned,
-            "Live spread, 5-level depth and directional book imbalance" to orderBookValid,
             "$setupInterval liquidity sweep + reclaim (supporting evidence)" to liquiditySweep,
             ("$setupInterval VWAP: price " + (if (isLong) "above" else "below") + " rolling 24H VWAP") to vwapAligned,
             ("$setupInterval EMA20: price " + (if (isLong) "above" else "below") + " EMA20") to emaAligned,
@@ -1402,7 +1400,8 @@ private fun DailyTradeIdeasFeedScreen() {
             "Wait" -> (stage == TradeIdeaStage.MONITOR || stage == TradeIdeaStage.WAIT_CONFIRMATION) && nearSetup
             "Tracking" -> isPlanTracked(idea)
             "Avoid" -> stage == TradeIdeaStage.DO_NOT_ENTER || stage == TradeIdeaStage.AVOID_CHASING
-            else -> true
+        "Diagnostics" -> !isPlanTracked(idea) && stage != TradeIdeaStage.ENTRY_CONFIRMED
+        else -> true
         }
     }
     val trackedVisible = visible.filter { isPlanTracked(it) }
@@ -1413,6 +1412,7 @@ private fun DailyTradeIdeasFeedScreen() {
             isWithinSetupWatchRange(idea)
     }
     val blockedCount = modeIdeas.count { tradeIdeaStage(it, isPlanTracked(it), scanSnapshotAgeMs) in setOf(TradeIdeaStage.DO_NOT_ENTER, TradeIdeaStage.AVOID_CHASING) }
+    val diagnosticCount = modeIdeas.count { !isPlanTracked(it) && tradeIdeaStage(it, false, scanSnapshotAgeMs) != TradeIdeaStage.ENTRY_CONFIRMED }
     val longCount = modeIdeas.count { it.side == "LONG" }
     val shortCount = modeIdeas.count { it.side == "SHORT" }
     val waitCount = modeIdeas.count { it.side == "WAIT" }
@@ -1534,7 +1534,8 @@ private fun DailyTradeIdeasFeedScreen() {
                         Triple("Watch", "Wait", monitorCount),
                         Triple("All", "All", modeIdeas.size),
                         Triple("Tracking", "Tracking", modeIdeas.count { isPlanTracked(it) }),
-                        Triple("Avoid", "Avoid", blockedCount)
+                        Triple("Avoid", "Avoid", blockedCount),
+                        Triple("Diagnostics", "Diagnostics", diagnosticCount)
                     ).forEach { (label, value, count) ->
                         FilterChip(
                             selected = filter == value,
@@ -1664,8 +1665,9 @@ private data class EntryGuidance(
 
 private fun isCriticalTradeIdeaGate(label: String): Boolean {
     val value = label.lowercase(Locale.US)
-    // Execution-timeframe alignment is strategy/entry evidence, not a universal
-    // hard gate. The setup and higher-timeframe context remain mandatory.
+    // Strategy-specific supporting checks are explicitly marked at their source.
+    if (value.startsWith("supporting:")) return false
+    // Execution-timeframe alignment is entry evidence, not a universal hard gate.
     if (value.contains("execution trend aligned")) return false
     return listOf(
         "trend aligned", "context aligned", "structure aligned",
@@ -1745,10 +1747,15 @@ private fun buildEntryGuidance(idea: TradeIdea, snapshotAgeMs: Long = 0L): Entry
         "Cancel the plan if price reaches the stop or closes below retest support before entry."
     else
         "Cancel the plan if price reaches the stop or closes above retest resistance before entry."
-    val combinedChecks = eligibility.checks.map { it.label to it.passed } +
+    val combinedChecks = eligibility.checks.map {
+        (if (it.hardGate) it.label else "Supporting: " + it.label) to it.passed
+    } +
         listOf("Trend Pullback pattern detected" to
             (if (idea.setup.contains("pullback", ignoreCase = true)) true else null)) +
-        idea.strategyChecks
+        idea.strategyChecks.filterNot { (label, _) ->
+            label.startsWith("Live spread", ignoreCase = true) ||
+                label.startsWith("1H swing structure aligned", ignoreCase = true)
+        }
     return EntryGuidance(score, grade, action, trigger, invalidation, zoneLow, zoneHigh, combinedChecks, hardGateBlocked)
 }
 
