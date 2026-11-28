@@ -28,10 +28,39 @@ class QuickScanPolicyTest {
     @Test fun boundedConcurrencyAndDepthBatchStayWithinStreamCapacity() {
         assertEquals(8, QUICK_SCAN_DEEP_SCAN_CONCURRENCY)
         assertEquals(8, QUICK_SCAN_CANDLE_FETCH_CONCURRENCY)
-        assertEquals(150L, QUICK_SCAN_CANDLE_REQUEST_INTERVAL_MS)
+        assertEquals(80L, QUICK_SCAN_CANDLE_REQUEST_INTERVAL_MS)
+        assertEquals(100, QUICK_SCAN_DEEP_MARKET_LIMIT)
         assertEquals(150, QUICK_SCAN_DEPTH_BATCH_SIZE)
         assertTrue(QUICK_SCAN_DEEP_SCAN_CONCURRENCY <= QUICK_SCAN_CANDLE_FETCH_CONCURRENCY)
         assertTrue(QUICK_SCAN_DEEP_SCAN_CONCURRENCY <= QUICK_SCAN_DEPTH_BATCH_SIZE)
+    }
+
+    @Test fun shortlistRanksBulkTickerCandidatesAndAlwaysKeepsBtcBenchmark() {
+        val tickers = listOf(
+            ScanTicker("BTCUSDT", 100_000_000.0, 0.2, 60_000.0, 0.5),
+            ScanTicker("QUIETUSDT", 1_000_000.0, 0.1, 1.0, 0.2),
+            ScanTicker("FASTUSDT", 20_000_000.0, 12.0, 2.0, 8.0),
+            ScanTicker("MOVERUSDT", 10_000_000.0, -8.0, 3.0, 6.0)
+        )
+
+        val shortlist = quickScanShortlist(tickers, 2)
+
+        assertEquals(2, shortlist.size)
+        assertTrue(shortlist.any { it.symbol == "BTCUSDT" })
+        assertTrue(shortlist.any { it.symbol == "FASTUSDT" })
+    }
+
+    @Test fun shortlistDoesNotDiscardMarketsWhenUniverseFitsLimit() {
+        val tickers = listOf(
+            ScanTicker("BTCUSDT", 10.0, 1.0, 1.0, 1.0),
+            ScanTicker("ETHUSDT", 20.0, 2.0, 2.0, 2.0)
+        )
+        assertEquals(2, quickScanShortlist(tickers, QUICK_SCAN_DEEP_MARKET_LIMIT).size)
+    }
+
+    @Test fun shortlistHandlesEmptyAndZeroLimitInputs() {
+        assertTrue(quickScanShortlist(emptyList(), 100).isEmpty())
+        assertTrue(quickScanShortlist(listOf(ScanTicker("BTCUSDT", 1.0, 1.0, 1.0, 1.0)), 0).isEmpty())
     }
 
     @Test fun quickSetupTopModeUsesFiftyMostLiquidMarkets() {
