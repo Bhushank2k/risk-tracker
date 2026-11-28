@@ -35,6 +35,19 @@ class QuickScanPolicyTest {
         assertTrue(QUICK_SCAN_DEEP_SCAN_CONCURRENCY <= QUICK_SCAN_DEPTH_BATCH_SIZE)
     }
 
+    @Test fun timeframeCacheRefreshIntervalsPrioritizeFastAndReuseSlowFeeds() {
+        assertEquals(45_000L, quickScanCandleCacheTtlMs("1m"))
+        assertEquals(90_000L, quickScanCandleCacheTtlMs("5m"))
+        assertEquals(180_000L, quickScanCandleCacheTtlMs("15m"))
+        assertEquals(900_000L, quickScanCandleCacheTtlMs("1h"))
+        assertEquals(3_600_000L, quickScanCandleCacheTtlMs("4h"))
+        assertEquals(21_600_000L, quickScanCandleCacheTtlMs("1d"))
+    }
+
+    @Test fun unknownTimeframeUsesConservativeFastRefresh() {
+        assertEquals(45_000L, quickScanCandleCacheTtlMs("unknown"))
+    }
+
     @Test fun shortlistRanksBulkTickerCandidatesAndAlwaysKeepsBtcBenchmark() {
         val tickers = listOf(
             ScanTicker("BTCUSDT", 100_000_000.0, 0.2, 60_000.0, 0.5),
