@@ -203,6 +203,16 @@ fun TradingAnalyticsScreen(
             }
         }
         item {
+            val cyclesForTable = remember(validFills) { BinancePositionJournal.futuresCycles(validFills) }
+            val balanceByDate = remember(dailyEntries) {
+                dailyEntries.mapNotNull { entry -> canonicalPnlDate(entry.date)?.let { it to entry.balance } }.toMap()
+            }
+            val dailyTableRows = remember(reconciledDaily, balanceByDate, cyclesForTable) {
+                buildDailyPerformanceRows(reconciledDaily, balanceByDate, cyclesForTable)
+            }
+            DailyPerformanceTable(dailyTableRows)
+        }
+        item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Daily performance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("Daily sources are reconciled, not added: Binance takes precedence over manual P&L, then journal estimates. Futures includes realized P&L, fees, funding and insurance; Spot is FIFO-estimated and third-asset fees are not converted.",
