@@ -610,14 +610,14 @@ internal object BinanceMarketScanner {
         report("Loading shared active USDT-M market universe…")
         val marketSnapshot = sharedMarketUniverseSnapshot()
         val allowed = marketSnapshot.activeUsdtPerpetualCount
-        // Discover and evaluate every active USDT-M perpetual returned by exchangeInfo.
-        // Liquidity is enforced inside the strategy/risk engine, not as a universe filter,
-        // so lower-volume coins are still scanned and can be diagnosed consistently.
-        val candidates = marketSnapshot.tickers.sortedByDescending {
-            quickScanMarketPriority(it.volatilityPct, it.changePct, it.quoteVolume)
-        }
+        // Discover every active contract from bulk ticker data, then reserve expensive
+        // multi-timeframe candle work for the highest-priority candidates.
+        val candidates = quickScanShortlist(
+            marketSnapshot.tickers,
+            marketLimit ?: QUICK_SCAN_DEEP_MARKET_LIMIT
+        )
         if (candidates.isEmpty()) throw IllegalStateException("Binance returned no active USDT-M perpetual tickers.")
-        report("Full-universe scan: ${candidates.size}/${allowed} active USDT-M perpetuals queued. Strategy liquidity gates remain enabled; loading BTC context…")
+        report("Fast discovery complete: ${allowed} active markets · deep confirmation queued for ${candidates.size} · loading BTC context…")
 
         // BTC trend is a broad-market risk filter; neutral conditions do not impose a directional bias.
         val btcH4Job = async { cachedCandles("BTCUSDT", "4h", 260) }
@@ -844,11 +844,12 @@ internal object BinanceMarketScanner {
         suspend fun report(message: String) = withContext(Dispatchers.Main.immediate) { progress(message) }
         report("Loading shared active USDT-M market universe…")
         val marketSnapshot = sharedMarketUniverseSnapshot()
-        // SMC evaluates the same full active USDT-M perpetual universe as Daily Trade Ideas.
-        // SMC patterns remain candidates, not approved entries; execution/liquidity gates
-        // are still communicated separately in the signal workspace.
-        val universe = marketSnapshot.tickers
-            .map { Triple(it.symbol, it.quoteVolume, it.last) }
+        // SMC shares the same fast-discovery shortlist and candle cache as Daily Trade Ideas.
+        // Full-universe ticker discovery is retained; detailed SMC checks focus on top candidates.
+        val universe = quickScanShortlist(
+            marketSnapshot.tickers,
+            marketLimit ?: QUICK_SCAN_DEEP_MARKET_LIMIT
+        ).map { Triple(it.symbol, it.quoteVolume, it.last) }
         if (universe.isEmpty()) throw IllegalStateException("Binance returned no active USDT-M perpetual markets.")
 
         report("Unified SMC · loading shared multi-timeframe candles for ${universe.size} markets…")
