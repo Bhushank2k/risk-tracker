@@ -1754,7 +1754,11 @@ private fun buildEntryGuidance(idea: TradeIdea, snapshotAgeMs: Long = 0L): Entry
             (if (idea.setup.contains("pullback", ignoreCase = true)) true else null)) +
         idea.strategyChecks.filterNot { (label, _) ->
             label.startsWith("Live spread", ignoreCase = true) ||
-                label.startsWith("1H swing structure aligned", ignoreCase = true)
+                label.startsWith("1H swing structure aligned", ignoreCase = true) ||
+                label.contains("trend structure", ignoreCase = true) ||
+                label.startsWith("Stop-loss", ignoreCase = true) ||
+                label.startsWith("Target 1", ignoreCase = true) ||
+                label.contains("confirmation candle", ignoreCase = true)
         }
     return EntryGuidance(score, grade, action, trigger, invalidation, zoneLow, zoneHigh, combinedChecks, hardGateBlocked)
 }
@@ -2385,14 +2389,22 @@ private fun TradeIdeaCard(
                 if (idea.strategyChecks.isNotEmpty()) {
                     HorizontalDivider()
                     var scannerChecksExpanded by remember(idea.symbol, idea.horizon) { mutableStateOf(false) }
-                    val scannerBlockers = idea.strategyChecks.filter { it.second != true }
+                    val contextChecks = idea.strategyChecks.filterNot { (label, _) ->
+                        label.startsWith("Live spread", ignoreCase = true) ||
+                            label.startsWith("1H swing structure aligned", ignoreCase = true) ||
+                            label.contains("trend structure", ignoreCase = true) ||
+                            label.startsWith("Stop-loss", ignoreCase = true) ||
+                            label.startsWith("Target 1", ignoreCase = true) ||
+                            label.contains("confirmation candle", ignoreCase = true)
+                    }
+                    val scannerBlockers = contextChecks.filter { it.second != true }
                     TextButton(onClick = { scannerChecksExpanded = !scannerChecksExpanded },
                         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
-                        Text("Scanner checks · " + (idea.strategyChecks.size - scannerBlockers.size) +
+                        Text("Strategy context · " + (contextChecks.size - scannerBlockers.size) +
                             " passed · " + scannerBlockers.size + " to review · " +
                             if (scannerChecksExpanded) "Hide" else "Details")
                     }
-                    (if (scannerChecksExpanded) idea.strategyChecks else scannerBlockers).forEach { (label, passed) ->
+                    (if (scannerChecksExpanded) contextChecks else scannerBlockers).forEach { (label, passed) ->
                         val status = when (passed) { true -> "PASS"; false -> "WAIT"; null -> "N/A" }
                         val statusColor = when (passed) {
                             true -> MaterialTheme.colorScheme.primary
