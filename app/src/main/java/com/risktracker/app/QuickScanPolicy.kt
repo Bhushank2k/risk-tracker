@@ -11,6 +11,17 @@ internal const val QUICK_SCAN_CANDLE_REQUEST_INTERVAL_MS = 80L
 internal const val QUICK_SCAN_DEEP_MARKET_LIMIT = 100
 internal const val QUICK_SCAN_DEPTH_BATCH_SIZE = 150
 
+/** Refresh cadence for closed-candle data, tuned for balanced scalp and intraday scans. */
+internal fun quickScanCandleCacheTtlMs(interval: String): Long = when (interval) {
+    "1m" -> 45_000L
+    "5m" -> 90_000L
+    "15m" -> 3 * 60_000L
+    "1h" -> 15 * 60_000L
+    "4h" -> 60 * 60_000L
+    "1d" -> 6 * 60 * 60_000L
+    else -> 45_000L
+}
+
 /**
  * Prioritizes deep analysis using bulk 24h ticker data only. The complete market universe
  * is still discovered; only expensive multi-timeframe candle analysis is shortlisted.
