@@ -480,21 +480,19 @@ internal object BinanceMarketScanner {
     }
 
     private suspend fun cachedCandles(symbol: String, interval: String, limit: Int): List<ScanCandle> {
-        val key = "$symbol|$interval|$limit"
-        // Concurrent engines share one in-flight fetch for an identical symbol/timeframe/window.
+        // Cache by symbol + interval, not requested row count, so engines can reuse
+        // the same series and a larger cached window can satisfy smaller consumers.
+        val key = "$symbol|$interval"
         val keyLock = candleKeyLocks.computeIfAbsent(key) { Mutex() }
         return keyLock.withLock {
             candleFetchSlots.withPermit {
-                val ttlMs = when (interval) {
-                    "5m" -> 90_000L
-                    "15m" -> 4 * 60_000L
-                    "1h" -> 20 * 60_000L
-                    "4h" -> 90 * 60_000L
-                    else -> 60_000L
-                }
+                val ttlMs = quickScanCandleCacheTtlMs(interval)
                 val now = System.currentTimeMillis()
-                candleCache[key]?.takeIf { now - it.fetchedAt in 0..ttlMs && it.rows.isNotEmpty() }?.let {
-                    return@withPermit it.rows
+                val cached = candleCache[key]
+                if (cached != null && now - cached.fetchedAt in 0..ttlMs &&
+                    cached.rows.size >= limit && cached.rows.isNotEmpty()
+                ) {
+                    return@withPermit cached.rows.takeLast(limit)
                 }
                 candleRequestPacer.withLock {
                     val waitMs = nextCandleRequestAtMs - System.currentTimeMillis()
@@ -503,7 +501,7 @@ internal object BinanceMarketScanner {
                 }
                 val rows = withContext(Dispatchers.IO) { candles(symbol, interval, limit) }
                 if (rows.isNotEmpty()) candleCache[key] = CachedCandles(System.currentTimeMillis(), rows)
-                rows
+                rows.takeLast(limit)
             }
         }
     }
@@ -625,7 +623,7 @@ internal object BinanceMarketScanner {
         // Short-term shock detection is optional; a 15M feed failure must not abort the full scan.
         val btcM15Job = async {
             try {
-                cachedCandles("BTCUSDT", "15m", 80)
+                cachedCandles("BTCUSDT", "15m", 260)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
