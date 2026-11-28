@@ -1331,7 +1331,7 @@ fun PnlCalendarScreen(trades: List<TradeEntry>, exchangeFills: List<BinanceJourn
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Profit", style = MaterialTheme.typography.labelSmall, color = profitColor())
                     Text("Loss", style = MaterialTheme.typography.labelSmall, color = lossColor())
-                    Text("${periodByDate.size} active days in selected period",
+                    Text("${periodPnlByDate.size} active days in selected period",
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
