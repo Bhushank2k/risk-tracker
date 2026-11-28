@@ -207,6 +207,30 @@ class TradeIdeaEligibilityTest {
     }
 
     @Test
+    fun explicitRangeReversalDoesNotRequireHigherTimeframeTrendAlignment() {
+        val result = evaluateTradeIdeaEligibility(
+            idea().copy(
+                setup = "Range Reversal",
+                bias1h = "Bearish",
+                bias4h = "Bearish"
+            )
+        )
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
+        assertFalse(result.hardGateBlocked)
+        assertTrue(result.checks.any { it.label.startsWith("1H trend aligned") && it.passed == false && !it.hardGate })
+        assertTrue(result.checks.any { it.label.startsWith("4H context aligned") && it.passed == false && !it.hardGate })
+    }
+
+    @Test
+    fun trendFollowingStillRequiresHigherTimeframeAlignment() {
+        val result = evaluateTradeIdeaEligibility(
+            idea().copy(bias1h = "Bearish", bias4h = "Bearish")
+        )
+        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
+        assertTrue(result.hardGateBlocked)
+    }
+
+    @Test
     fun scalpUsesFifteenMinuteTrendAndOneHourContext() {
         val result = evaluateTradeIdeaEligibility(
             idea().copy(
