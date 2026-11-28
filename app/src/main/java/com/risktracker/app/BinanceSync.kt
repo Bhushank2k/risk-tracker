@@ -26,8 +26,20 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Calendar
 import java.util.Locale
+
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
+
+/** Continue user-trade pagination only when the page is full and its last ID advances. */
+internal fun shouldContinueBinanceTradePage(
+    pageSize: Int,
+    lastId: Long,
+    fromId: Long?,
+    pageLimit: Int = 1000
+): Boolean {
+    require(pageLimit > 0) { "Page limit must be positive." }
+    return pageSize >= pageLimit && lastId >= 0L && (fromId == null || lastId >= fromId)
+}
 
 
 data class BinancePortfolioBalance(val valueUsdt: Double, val assetsHeld: Int, val unpricedAssets: Int, val fetchedAt: Long)
@@ -441,7 +453,7 @@ class BinanceApi(private val apiKey: String, private val secret: String) {
                         time = time, orderId = row.optString("orderId")
                     )
                 }
-                if (page.length() < 1000 || lastId < 0 || (fromId != null && lastId < fromId!!)) break
+                if (!shouldContinueBinanceTradePage(page.length(), lastId, fromId)) break
                 fromId = lastId + 1
             }
             windowStart = windowEnd + 1
@@ -488,7 +500,7 @@ class BinanceApi(private val apiKey: String, private val secret: String) {
                         time = time, orderId = row.optString("orderId")
                     )
                 }
-                if (page.length() < 1000 || lastId < 0 || (fromId != null && lastId < fromId!!)) break
+                if (!shouldContinueBinanceTradePage(page.length(), lastId, fromId)) break
                 fromId = lastId + 1
             }
             windowStart = windowEnd + 1
