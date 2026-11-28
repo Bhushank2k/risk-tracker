@@ -203,7 +203,7 @@ fun TradingAnalyticsScreen(
             }
         }
         item {
-            val cyclesForTable = remember(validFills) { BinancePositionJournal.futuresCycles(validFills) }
+            val cyclesForTable = remember(fills) { BinancePositionJournal.futuresCycles(fills) }
             val balanceByDate = remember(dailyEntries) {
                 dailyEntries.mapNotNull { entry -> canonicalPnlDate(entry.date)?.let { it to entry.balance } }.toMap()
             }
