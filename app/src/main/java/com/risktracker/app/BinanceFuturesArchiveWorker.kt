@@ -71,7 +71,7 @@ internal class BinanceFuturesArchiveWorker(
         try {
             val pending = windows.firstOrNull { progress.id(it) != null && !progress.imported(it) }
             if (pending != null) {
-                val id = progress.id(pending)!!
+                val id = progress.id(pending) ?: error("Missing saved Binance archive request ID for ${pending.key}.")
                 val state = api.status(id)
                 val url = sequenceOf("downloadUrl", "url", "downloadLink")
                     .map { state.optString(it) }.firstOrNull { it.isNotBlank() }
