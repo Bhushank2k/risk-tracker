@@ -185,6 +185,9 @@ fun DailyTargetRiskScreen(
     val inrRate = remember { Store(context).inr }
     fun money(value: Double): String = "$" + String.format(Locale.US, "%,.2f", value)
     fun totalBalanceInr(value: Double): String = "₹" + String.format(Locale.US, "%,.2f", value * inrRate)
+    fun totalBalanceUsd(value: Double): String = money(value)
+    val remainingTarget = result.targetAmount?.let { target -> result.dailyPnl?.let { (target - it).coerceAtLeast(0.0) } }
+    val remainingLossAllowance = result.maxLossAmount?.let { limit -> result.dailyPnl?.let { (limit + it).coerceAtLeast(0.0) } }
     val ageMinutes = snapshot?.let { ((now - it.savedAt).coerceAtLeast(0L) / 60_000L) }
 
     Column(
@@ -200,6 +203,11 @@ fun DailyTargetRiskScreen(
                 Text("TOTAL ACCOUNT EQUITY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(equity?.let(::totalBalanceInr) ?: "Connect Binance to load equity",
                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(equity?.let(::totalBalanceUsd) ?: "USD equivalent unavailable",
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("USD value uses the app INR conversion rate: ${String.format(Locale.US, "%.2f", inrRate)} INR per USD.",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(if (ageMinutes == null) "No saved account snapshot"
                     else "Last successful account snapshot: ${ageMinutes} min ago",
                     style = MaterialTheme.typography.bodySmall,
@@ -212,11 +220,15 @@ fun DailyTargetRiskScreen(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MetricTile("Daily profit target", result.targetAmount?.let(::money) ?: "—", Modifier.weight(1f))
-            MetricTile("Maximum daily loss", result.maxLossAmount?.let(::money) ?: "—", Modifier.weight(1f))
+            MetricTile("Max daily loss", result.maxLossAmount?.let(::money) ?: "—", Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricTile("Today's P&L", result.dailyPnl?.let(::money) ?: "Unavailable", Modifier.weight(1f))
+            MetricTile("Today's Futures P&L", result.dailyPnl?.let(::money) ?: "Unavailable", Modifier.weight(1f))
             MetricTile("Start equity", result.baselineEquity?.let(::money) ?: "—", Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetricTile("Target remaining", remainingTarget?.let(::money) ?: "—", Modifier.weight(1f))
+            MetricTile("Loss allowance left", remainingLossAllowance?.let(::money) ?: "—", Modifier.weight(1f))
         }
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -245,7 +257,7 @@ fun DailyTargetRiskScreen(
                 DailyTargetRiskStatus.TARGET_REACHED -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.onSurface
             })
-        Text("P&L source: ${dailyPnl.second}. Binance futures realized P&L excludes commissions/funding here; fallback ledger is not exchange-verified.",
+        Text("Risk thresholds currently use combined Spot + Futures equity, while today's P&L is Futures-only. Treat the limits as indicative until the equity and P&L scopes are aligned. P&L source: ${dailyPnl.second}. Binance realized P&L shown here excludes commissions/funding; fallback ledger is not exchange-verified.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         Text("Risk settings", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
