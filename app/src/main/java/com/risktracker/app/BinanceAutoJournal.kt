@@ -1,8 +1,13 @@
 package com.risktracker.app
 
 import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -397,13 +402,37 @@ class BinanceJournalWorker(context: Context, params: WorkerParameters) : Corouti
     } catch (_: Exception) { Result.retry() }
 
     companion object {
+        private const val PERIODIC_WORK = "binance_auto_trade_journal"
+        private const val IMMEDIATE_WORK = "binance_auto_trade_journal_immediate"
+
+        private fun networkConstraints() = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<BinanceJournalWorker>(15, TimeUnit.MINUTES).build()
+            val request = PeriodicWorkRequestBuilder<BinanceJournalWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(networkConstraints())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                "binance_auto_trade_journal", ExistingPeriodicWorkPolicy.KEEP, request
+                PERIODIC_WORK, ExistingPeriodicWorkPolicy.UPDATE, request
             )
         }
-        fun cancel(context: Context) =
-            WorkManager.getInstance(context).cancelUniqueWork("binance_auto_trade_journal")
+
+        /** Starts the first refresh immediately after credentials are saved, without waiting for the periodic window. */
+        fun enqueueImmediate(context: Context) {
+            val request = OneTimeWorkRequestBuilder<BinanceJournalWorker>()
+                .setConstraints(networkConstraints())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                IMMEDIATE_WORK, ExistingWorkPolicy.KEEP, request
+            )
+        }
+
+        fun cancel(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(PERIODIC_WORK)
+            WorkManager.getInstance(context).cancelUniqueWork(IMMEDIATE_WORK)
+        }
     }
 }
