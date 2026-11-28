@@ -51,8 +51,7 @@ fun DailyPerformanceTable(rows: List<DailyPerformanceRow>) {
                         TableCell(row.date, 100.dp)
                         TableCell(row.balance?.usd() ?: "—", 112.dp, align = Alignment.End)
                         TableCell((if (row.pnl > 0) "+" else "") + row.pnl.usd(), 116.dp, align = Alignment.End, color = pnlColor(row.pnl))
-                        TableCell(row.winRatePercent?.pct(1) ?: "—", 90.dp, align = Alignment.End,
-                            color = row.winRatePercent?.let { if (it >= 50.0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error })
+                        TableCell(row.winRatePercent?.pct(1) ?: "—", 90.dp, align = Alignment.End)
                     }
                 }
             }
