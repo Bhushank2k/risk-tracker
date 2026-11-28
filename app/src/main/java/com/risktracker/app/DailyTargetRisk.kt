@@ -182,8 +182,9 @@ fun DailyTargetRiskScreen(
         ?.takeIf { it.isFinite() && it > 0.0 }
     val result = calculateDailyTargetRisk(equity, dailyPnl.first,
         settings.dailyTargetPercent, settings.dailyMaxLossPercent, now)
-    val currency = remember { Store(context).inr }
-    fun money(value: Double): String = "₹" + String.format(Locale.US, "%,.2f", value * currency)
+    val inrRate = remember { Store(context).inr }
+    fun money(value: Double): String = "$" + String.format(Locale.US, "%,.2f", value)
+    fun totalBalanceInr(value: Double): String = "₹" + String.format(Locale.US, "%,.2f", value * inrRate)
     val ageMinutes = snapshot?.let { ((now - it.savedAt).coerceAtLeast(0L) / 60_000L) }
 
     Column(
@@ -197,7 +198,7 @@ fun DailyTargetRiskScreen(
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("TOTAL ACCOUNT EQUITY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(equity?.let(::money) ?: "Connect Binance to load equity",
+                Text(equity?.let(::totalBalanceInr) ?: "Connect Binance to load equity",
                     style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text(if (ageMinutes == null) "No saved account snapshot"
                     else "Last successful account snapshot: ${ageMinutes} min ago",
