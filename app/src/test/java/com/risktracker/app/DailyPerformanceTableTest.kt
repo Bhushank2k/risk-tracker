@@ -39,6 +39,19 @@ class DailyPerformanceTableTest {
         assertEquals(250.0, rows[1].balance!!, 0.0)
     }
 
+    @Test fun cycleOnlyDateIsIncludedWithoutInventingDailyPnlAndPeriodIsRespected() {
+        val tradeDate = "2026-11-29"
+        val cycle = cycle(5.0, dateMillis(2026, 11, 29))
+        val rows = buildDailyPerformanceRows(
+            emptyList(), emptyMap(), listOf(cycle), includedDates = setOf(tradeDate)
+        )
+        assertEquals(1, rows.size)
+        assertEquals(tradeDate, rows.single().date)
+        assertNull(rows.single().pnl)
+        assertEquals(100.0, rows.single().winRatePercent!!, 0.0)
+        assertEquals(0, buildDailyPerformanceRows(emptyList(), emptyMap(), listOf(cycle), includedDates = emptySet()).size)
+    }
+
     @Test fun noBalanceOrPnlShowsMissingRatherThanInventedValues() {
         val day = "2026-11-28"
         val rows = buildDailyPerformanceRows(
