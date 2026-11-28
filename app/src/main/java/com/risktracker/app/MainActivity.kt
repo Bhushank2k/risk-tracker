@@ -235,13 +235,18 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 }
             }
         }
-        val lastAttempt = BinanceAutoJournalStore.syncStatus(context).lastAttempt
-        if (tab == 1 && credentialsAvailable &&
-            shouldSyncOnOpen(lastAttempt, System.currentTimeMillis())) {
-            appScope.launch {
-                runCatching { withContext(Dispatchers.IO) { BinanceAutoJournalRunner.sync(context) } }
-                exchangeFills = BinanceAutoJournalStore.load(context)
-                exchangeSyncStatus = BinanceAutoJournalStore.syncStatus(context)
+        if (tab == 1 && credentialsAvailable) {
+            // A background WorkManager run may have updated disk while this Activity was alive.
+            // Always reload persisted fills on entering History, even when a new API request is throttled.
+            exchangeFills = BinanceAutoJournalStore.load(context)
+            exchangeSyncStatus = BinanceAutoJournalStore.syncStatus(context)
+            val lastAttempt = exchangeSyncStatus.lastAttempt
+            if (shouldSyncOnOpen(lastAttempt, System.currentTimeMillis())) {
+                appScope.launch {
+                    runCatching { withContext(Dispatchers.IO) { BinanceAutoJournalRunner.sync(context) } }
+                    exchangeFills = BinanceAutoJournalStore.load(context)
+                    exchangeSyncStatus = BinanceAutoJournalStore.syncStatus(context)
+                }
             }
         }
     }
