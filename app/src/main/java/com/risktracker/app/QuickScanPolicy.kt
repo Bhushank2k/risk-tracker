@@ -6,12 +6,14 @@ import kotlin.math.ln1p
 /** Bounded work sizes for the all-market Quick Scan pipeline. */
 internal const val QUICK_SCAN_DEEP_SCAN_CONCURRENCY = 8
 internal const val QUICK_SCAN_CANDLE_FETCH_CONCURRENCY = 8
-internal const val QUICK_SCAN_CANDLE_REQUEST_INTERVAL_MS = 150L
+internal const val QUICK_SCAN_CANDLE_REQUEST_INTERVAL_MS = 80L
+/** Deep candle analysis is limited to the strongest bulk-ticker candidates per cycle. */
+internal const val QUICK_SCAN_DEEP_MARKET_LIMIT = 100
 internal const val QUICK_SCAN_DEPTH_BATCH_SIZE = 150
 
 /**
- * Prioritizes evaluation order using bulk 24h ticker data only.
- * This is never an eligibility gate: every market passing the volume floor is scanned.
+ * Prioritizes deep analysis using bulk 24h ticker data only. The complete market universe
+ * is still discovered; only expensive multi-timeframe candle analysis is shortlisted.
  */
 internal fun quickScanMarketPriority(
     volatilityPct: Double,
@@ -25,6 +27,24 @@ internal fun quickScanMarketPriority(
     return volatilityPct.coerceAtLeast(0.0) +
         abs(changePct) * 0.5 +
         ln1p(quoteVolume / 5_000_000.0) * 0.15
+}
+
+/**
+ * Selects the strongest markets for expensive candle analysis. BTC is always retained
+ * as the benchmark when present, without exceeding the requested cap.
+ */
+internal fun quickScanShortlist(tickers: List<ScanTicker>, limit: Int): List<ScanTicker> {
+    if (tickers.isEmpty() || limit <= 0) return emptyList()
+    val ranked = tickers.sortedByDescending {
+        quickScanMarketPriority(it.volatilityPct, it.changePct, it.quoteVolume)
+    }
+    val selected = ranked.take(limit).toMutableList()
+    val btc = ranked.firstOrNull { it.symbol == "BTCUSDT" }
+    if (btc != null && selected.none { it.symbol == "BTCUSDT" }) {
+        if (selected.size >= limit) selected.removeAt(selected.lastIndex)
+        selected.add(btc)
+    }
+    return selected.distinctBy { it.symbol }
 }
 
 /** Optional top-market cap retained for profiles that explicitly request it. */
