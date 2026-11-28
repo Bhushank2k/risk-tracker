@@ -2095,19 +2095,26 @@ private fun TradeIdeaCard(
                                 maxLines = 1
                             )
                         }
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Surface(
+                                color = sideTint.copy(alpha = 0.15f),
+                                shape = RoundedCornerShape(50),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, sideTint.copy(alpha = 0.35f))
+                            ) {
+                                Text(
+                                    (if (idea.side == "WAIT") "NO DIRECTION" else idea.side) + " · " + stage.title,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = tint,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
+                                )
+                            }
                             Text(
-                                (if (idea.side == "WAIT") "NO DIRECTION" else idea.side) + " · " + stage.title,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = tint,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                            Text(
-                                "Setup score · " + idea.score + "/100",
+                                "SCORE " + idea.score + "/100",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = scoreText,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
@@ -2122,9 +2129,9 @@ private fun TradeIdeaCard(
                     }
                     if (idea.side == "LONG" || idea.side == "SHORT") {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            SummaryLevel("Entry", zoneLow.usd(6) + "–" + zoneHigh.usd(6), Modifier.weight(1.3f), Color(0xFFF1F5F9))
-                            SummaryLevel("Stop", idea.stop.usd(6), Modifier.weight(0.9f), shortText)
-                            SummaryLevel("Target", tradeIdeaTargetLabel(idea), Modifier.weight(0.9f), readyText)
+                            SummaryLevel("ENTRY", zoneLow.usd(6) + "–" + zoneHigh.usd(6), Modifier.weight(1.3f), Color(0xFFEAF2FF), Color(0xFF18365F))
+                            SummaryLevel("STOP", idea.stop.usd(6), Modifier.weight(0.9f), Color(0xFFFFD7DC), Color(0xFF54232C))
+                            SummaryLevel("TARGET", tradeIdeaTargetLabel(idea), Modifier.weight(0.9f), Color(0xFFD5F8E8), Color(0xFF174B38))
                         }
                         Row(
                             Modifier.fillMaxWidth(),
@@ -2134,7 +2141,8 @@ private fun TradeIdeaCard(
                             Text(
                                 "Live " + livePrice.usd(6),
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF55A9FF)
                             )
                             Text(
                                 tradeIdeaSnapshotAgeLabel(snapshotAgeMs, ideaMaxAgeMs(idea)),
@@ -2446,13 +2454,19 @@ private fun TargetLadder(idea: TradeIdea) {
 }
 
 @Composable
-private fun SummaryLevel(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
+private fun SummaryLevel(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+) {
     Column(
-        modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 6.dp),
+        modifier.background(containerColor, RoundedCornerShape(9.dp)).padding(horizontal = 6.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.labelMedium, color = valueColor, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = valueColor.copy(alpha = 0.78f), fontWeight = FontWeight.Bold)
+        Text(value, style = MaterialTheme.typography.labelMedium, color = valueColor, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
