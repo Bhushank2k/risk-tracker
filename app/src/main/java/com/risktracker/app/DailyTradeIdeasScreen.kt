@@ -513,7 +513,7 @@ internal object BinanceMarketScanner {
             "1h" to 3_600_000L, "4h" to 14_400_000L, "1d" to 86_400_000L)
         val selected = candleCache.entries.mapNotNull { (key, cached) ->
             val parts = key.split("|")
-            if (parts.size != 3 || parts[0] !in symbols || parts[1] !in intervalMs) return@mapNotNull null
+            if (parts.size < 2 || parts[0] !in symbols || parts[1] !in intervalMs) return@mapNotNull null
             Triple(parts[0] to parts[1], cached.fetchedAt, cached.rows)
         }.groupBy { it.first }.values.mapNotNull { entries -> entries.maxByOrNull { it.second } }
         val records = selected.flatMap { (series, _, rows) ->
