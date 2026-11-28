@@ -1457,7 +1457,7 @@ private fun DailyTradeIdeasFeedScreen() {
                     Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                else if (showingCached) Text("Showing the last saved scan while fresh market data is unavailable.",
+                if (error == null && showingCached) Text("Showing the last saved scan while fresh market data is unavailable.",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
