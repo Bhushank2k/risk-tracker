@@ -1456,7 +1456,7 @@ private fun DailyTradeIdeasFeedScreen() {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 else if (showingCached) Text("Showing the last saved scan while fresh market data is unavailable.",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -2268,7 +2268,7 @@ private fun TradeIdeaCard(
             if (trackedEntry != null) {
                 HorizontalDivider()
                 Text("Live trade tracking", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
-                ScannerMetric("Tracked entry", trackedEntry!!.usd(6))
+                trackedEntry?.let { ScannerMetric("Tracked entry", it.usd(6)) }
                 ScannerMetric("Live P&L", "%+.2f%%".format(Locale.US, pnlPercent ?: 0.0))
                 ScannerMetric("Live price source", "Binance Futures WebSocket · refreshes every 2s")
                 Text("Progress to target 1", style = MaterialTheme.typography.labelSmall)
