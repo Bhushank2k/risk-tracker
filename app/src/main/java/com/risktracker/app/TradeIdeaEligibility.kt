@@ -89,6 +89,9 @@ internal fun evaluateTradeIdeaEligibility(
     }
     val isScalp = idea.horizon.startsWith("Scalp", true)
     val isSwing = idea.horizon.startsWith("Swing", true)
+    // Explicit reversal setups may trade against the prevailing trend; their
+    // reversal/entry confirmation remains mandatory, while trend alignment is advisory.
+    val isCountertrendReversal = idea.setup.contains("reversal", ignoreCase = true)
     val trendLabel = if (isScalp) "15M" else if (isSwing) "4H" else "1H"
     val contextLabel = if (isScalp) "1H" else if (isSwing) "1D" else "4H"
     val executionLabel = if (isScalp) "1M" else if (isSwing) "15M" else "5M"
@@ -127,8 +130,8 @@ internal fun evaluateTradeIdeaEligibility(
     val blockingRiskCode = idea.riskCodes.any { it.blocksEntry }
 
     val checks = listOf(
-        TradeIdeaEligibilityCheck("$trendLabel trend aligned ($trendBias)", trendAligned, true),
-        TradeIdeaEligibilityCheck("$contextLabel context aligned ($contextBias)", contextAligned, true),
+        TradeIdeaEligibilityCheck("$trendLabel trend aligned ($trendBias)", trendAligned, !isCountertrendReversal),
+        TradeIdeaEligibilityCheck("$contextLabel context aligned ($contextBias)", contextAligned, !isCountertrendReversal),
         TradeIdeaEligibilityCheck("$executionLabel execution trend aligned (${idea.bias5m})", executionTrend, false),
         TradeIdeaEligibilityCheck("RSI in preferred entry band ($rsiText)", rsiOk, false),
         TradeIdeaEligibilityCheck("Relative volume at least ${"%.1f".format(java.util.Locale.US, volumeThreshold)}× ($volumeText, supporting)", volumeOk, false),
@@ -140,7 +143,7 @@ internal fun evaluateTradeIdeaEligibility(
         TradeIdeaEligibilityCheck("Stop-loss geometry valid", geometry && strategyStop == true, true),
         TradeIdeaEligibilityCheck("Market snapshot fresh", fresh, true),
         TradeIdeaEligibilityCheck("Live price has not invalidated the stop", stopNotHit, true),
-        TradeIdeaEligibilityCheck("Trend structure aligned", strategyStructure, true),
+        TradeIdeaEligibilityCheck("Trend structure aligned", strategyStructure, !isCountertrendReversal),
         TradeIdeaEligibilityCheck("Entry confirmation candle", confirmation, false),
         TradeIdeaEligibilityCheck("Entry trigger confirmed", idea.entryTriggered, false),
         TradeIdeaEligibilityCheck("Existing READY score threshold", idea.score >= TradeIdeasV2.MIN_SCORE, false),
