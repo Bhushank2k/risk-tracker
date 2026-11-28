@@ -22,7 +22,7 @@ data class DailyPerformanceRow(val date: String, val balance: Double?, val pnl: 
 fun buildDailyPerformanceRows(dailyPnl: List<ReconciledDailyPnl>, closingBalances: Map<String, Double>, cycles: List<BinancePositionCycle>): List<DailyPerformanceRow> {
     val outcomes = cycles.filter { !it.isUnclosed && it.realizedPnl?.isFinite() == true }
         .groupBy { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(it.endTime)) }
-        .mapValues { (_, closed) -> closed.count { (it.realizedPnl ?: 0.0) > 0.0 } to closed.count { (it.realizedPnl ?: 0.0) < 0.0 }
+        .mapValues { (_, closed) -> closed.count { (it.realizedPnl ?: 0.0) > 0.0 } to closed.count { (it.realizedPnl ?: 0.0) < 0.0 } }
     return dailyPnl.filter { it.selectedPnl.isFinite() }.sortedByDescending { it.date }.map { day ->
         val (wins, losses) = outcomes[day.date] ?: (0 to 0)
         DailyPerformanceRow(day.date, closingBalances[day.date]?.takeIf { it.isFinite() }, day.selectedPnl, wins, losses)
