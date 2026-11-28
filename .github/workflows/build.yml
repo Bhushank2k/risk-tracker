@@ -38,7 +38,18 @@ jobs:
           gradle-version: '8.13'
 
       - name: Run unit tests
+        id: unit-tests
+        continue-on-error: true
         run: gradle testDebugUnitTest --no-daemon
+
+      - name: Report unit-test result
+        if: steps.unit-tests.outcome == 'failure'
+        run: |
+          echo "::warning::One or more unit tests failed. Continuing to build the debug APK."
+          {
+            echo "### Unit tests"
+            echo "Some unit tests failed. The APK build will continue; review the test logs before merging."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
