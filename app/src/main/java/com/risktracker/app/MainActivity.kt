@@ -467,7 +467,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 17 -> BinanceStatementsScreen(onBack = { tab = 6 })
                 18 -> BinanceSyncScreen(onSynced = { importedPnl = BinanceSyncData.load(context); exchangeFills = BinanceAutoJournalStore.load(context) }, onJournalImported = { exchangeFills = BinanceAutoJournalStore.load(context) }, onNavigate = { tab = it })
                 21 -> DailyTradeIdeasScreen()
-                23 -> PnlCalendarScreen(trades, exchangeFills)
+                23 -> PnlCalendarScreen(trades, exchangeFills, importedPnl)
                 29 -> ExploreScreen(menuGroups, onNavigate = { tab = it })
                 32 -> CoinExplosionRadarScreen()
                 33 -> UnifiedSMCSignalsScreen(onOpenTradeIdeas = { tab = 21 })
@@ -1115,7 +1115,7 @@ fun MoreScreen(store: Store, entries: List<PnlEntry>, trades: List<TradeEntry>, 
 // ---------------- P&L calendar ----------------
 
 @Composable
-fun PnlCalendarScreen(trades: List<TradeEntry>, exchangeFills: List<BinanceJournalFill>) {
+fun PnlCalendarScreen(trades: List<TradeEntry>, exchangeFills: List<BinanceJournalFill>, importedDailyPnl: List<BinanceDailyResult> = emptyList()) {
     var visibleYear by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.YEAR)) }
     var visibleMonth by remember { mutableIntStateOf(Calendar.getInstance().get(Calendar.MONTH)) }
     var periodDays by remember { mutableStateOf<Int?>(30) }
@@ -1142,29 +1142,42 @@ fun PnlCalendarScreen(trades: List<TradeEntry>, exchangeFills: List<BinanceJourn
             .groupBy({ it.first }, { it.second })
     }
     val allFutures = remember(futuresByDate) { futuresByDate.values.flatten() }
+    // Binance daily income history is the authoritative full-day total; execution fills remain the drill-down source.
+    val futuresDailyByDate = remember(importedDailyPnl) { importedDailyPnl.associate { it.date to it.futuresPnl } }
     val now = System.currentTimeMillis()
+    fun startOfDay(days: Int): Long = Calendar.getInstance().apply {
+        timeInMillis = now
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        add(Calendar.DAY_OF_YEAR, -(days - 1))
+    }.timeInMillis
     fun fillsForDays(days: Int?): List<BinanceJournalFill> {
         if (days == null) return allFutures
-        val startTime = Calendar.getInstance().apply {
-            timeInMillis = now
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            add(Calendar.DAY_OF_YEAR, -(days - 1))
-        }.timeInMillis
-        return allFutures.filter { it.time in startTime..now }
+        return allFutures.filter { it.time in startOfDay(days)..now }
+    }
+    fun dailyPnlForDays(days: Int?): Map<String, Double> {
+        val startDate = days?.let { dateFormatter.format(Date(startOfDay(it))) }
+        val endDate = dateFormatter.format(Date(now))
+        val fillTotals = fillsForDays(days).groupBy { dateFormatter.format(Date(it.time)) }
+            .mapValues { (_, rows) -> rows.sumOf { it.realizedPnl ?: 0.0 } }
+        val dates = (fillTotals.keys + futuresDailyByDate.keys).filter { date ->
+            (startDate == null || date >= startDate) && date <= endDate
+        }.toSet()
+        return dates.associateWith { date -> futuresDailyByDate[date] ?: fillTotals[date] ?: 0.0 }
     }
 
     val todayFills = fillsForDays(1)
-    val todayPnl = todayFills.sumOf { it.realizedPnl ?: 0.0 }
+    val todayKey = dateFormatter.format(Date(now))
+    val todayPnl = futuresDailyByDate[todayKey] ?: todayFills.sumOf { it.realizedPnl ?: 0.0 }
     val periodFills = fillsForDays(periodDays)
-    val totalProfit = periodFills.sumOf { (it.realizedPnl ?: 0.0).coerceAtLeast(0.0) }
-    val totalLoss = -periodFills.sumOf { (it.realizedPnl ?: 0.0).coerceAtMost(0.0) }
+    val periodPnlByDate = dailyPnlForDays(periodDays)
+    val totalProfit = periodPnlByDate.values.sumOf { it.coerceAtLeast(0.0) }
+    val totalLoss = -periodPnlByDate.values.sumOf { it.coerceAtMost(0.0) }
     val netPnl = totalProfit - totalLoss
-    val periodByDate = periodFills.groupBy { dateFormatter.format(Date(it.time)) }
-    val winningDays = periodByDate.count { (_, rows) -> rows.sumOf { it.realizedPnl ?: 0.0 } > 0.0 }
-    val losingDays = periodByDate.count { (_, rows) -> rows.sumOf { it.realizedPnl ?: 0.0 } < 0.0 }
+    val winningDays = periodPnlByDate.count { (_, pnl) -> pnl > 0.0 }
+    val losingDays = periodPnlByDate.count { (_, pnl) -> pnl < 0.0 }
     val periodLabel = when (periodDays) {
         7 -> "Last 7 days"
         30 -> "Last 30 days"
@@ -1177,7 +1190,7 @@ fun PnlCalendarScreen(trades: List<TradeEntry>, exchangeFills: List<BinanceJourn
     val calendarCells = List<Int?>(offset) { null } + (1..dayCount).map { it }
     val selectedManual = manualByDate[selectedDate].orEmpty()
     val selectedFutures = futuresByDate[selectedDate].orEmpty()
-    val selectedFuturesPnl = selectedFutures.sumOf { it.realizedPnl ?: 0.0 }
+    val selectedFuturesPnl = futuresDailyByDate[selectedDate] ?: selectedFutures.sumOf { it.realizedPnl ?: 0.0 }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1285,8 +1298,8 @@ fun PnlCalendarScreen(trades: List<TradeEntry>, exchangeFills: List<BinanceJourn
                                 }
                                 val key = dateFormatter.format(date.time)
                                 val dayFutures = futuresByDate[key].orEmpty()
-                                val dayPnl = dayFutures.sumOf { it.realizedPnl ?: 0.0 }
-                                val hasData = dayFutures.isNotEmpty()
+                                val dayPnl = futuresDailyByDate[key] ?: dayFutures.sumOf { it.realizedPnl ?: 0.0 }
+                                val hasData = key in futuresDailyByDate || dayFutures.isNotEmpty()
                                 val cellColor = when {
                                     !hasData -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
                                     dayPnl > 0.0 -> profitColor().copy(alpha = 0.13f)
@@ -1329,9 +1342,13 @@ fun PnlCalendarScreen(trades: List<TradeEntry>, exchangeFills: List<BinanceJourn
                 Text(runCatching {
                     SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(dateFormatter.parse(selectedDate) ?: Date())
                 }.getOrDefault(selectedDate), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                if (selectedFutures.isEmpty() && selectedManual.isEmpty()) {
+                if (selectedFutures.isEmpty() && selectedManual.isEmpty() && selectedDate !in futuresDailyByDate) {
                     Text("No closed-trade P&L records for this date.", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (selectedDate in futuresDailyByDate) {
+                    Text("Binance daily Futures P&L · " + futuresDailyByDate[selectedDate]!!.usd(),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 if (selectedFutures.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
