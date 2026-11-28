@@ -939,7 +939,7 @@ private val reportDateFormats = object : ThreadLocal<List<SimpleDateFormat>>() {
 }
 
 private fun reportDate(value: String): Date? {
-    for (format in reportDateFormats.get()) {
+    for (format in reportDateFormats.get().orEmpty()) {
         try { return format.parse(value) } catch (_: Exception) { }
     }
     return null
