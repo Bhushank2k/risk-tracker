@@ -211,6 +211,7 @@ class TradeIdeaEligibilityTest {
         val result = evaluateTradeIdeaEligibility(
             idea().copy(
                 setup = "Range Reversal",
+                rsi = 40.0,
                 bias1h = "Bearish",
                 bias4h = "Bearish"
             )
