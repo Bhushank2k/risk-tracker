@@ -56,9 +56,10 @@ import kotlin.math.min
  fun isConfluenceReady(
     liquid: Boolean, geometry: Boolean, rewardRisk: Boolean, funding: Boolean,
     volatility: Boolean, notExtended: Boolean, volume: Boolean, momentum: Boolean,
-    entryConfirmed: Boolean, score: Int, structureConfirmed: Boolean = true
+    entryConfirmed: Boolean, score: Int, structureConfirmed: Boolean = true,
+    trendStrengthConfirmed: Boolean = true
 ): Boolean = liquid && geometry && rewardRisk && funding && volatility &&
-    notExtended && volume && entryConfirmed && structureConfirmed && score >= 70
+    notExtended && volume && momentum && entryConfirmed && structureConfirmed && trendStrengthConfirmed && score >= 70
 
  fun isTradeIdeaHorizonSupported(horizon: String): Boolean = horizon in setOf("Scalp", "Intraday", "Swing")
 
@@ -193,8 +194,7 @@ import kotlin.math.min
             val fundingOk=!applyMarketFilters||isFundingDataAcceptable(s.side, funding)
             val fundingUnavailable=applyMarketFilters&&(funding==null||!funding.isFinite())
             val momentum=confluenceRsiMomentumConfirmed(s.side, s.range, rsi)
-            // ADX/DI is supporting evidence, not a hard gate. Ranges prefer a weak trend;
-            // continuation setups prefer directional strength aligned with the trade.
+            // Strategy-specific strength confirmation: ranges require weak ADX; trend setups require directional ADX/DI.
             val adxConfirmed = directional?.let { strength ->
                 if (s.range) strength.adx < 25.0
                 else strength.adx >= 20.0 && (if (long) strength.plusDi > strength.minusDi else strength.minusDi > strength.plusDi)
@@ -249,11 +249,12 @@ import kotlin.math.min
             val blocks=mutableListOf<String>()
             if(!liquid)blocks.add("spread/depth"); if(!geometry)blocks.add("stop geometry"); if(!rr)blocks.add("2R net R:R")
             if(!fundingOk)blocks.add(if(fundingUnavailable)"funding data unavailable" else "adverse funding"); if(!volatility)blocks.add("ATR%"); if(!extended)blocks.add("extended entry")
-            if(!volumeConfirmed)blocks.add("relative volume below ${requiredRelativeVolume}x hard gate"); if(!momentum)blocks.add("momentum (scoring penalty)"); if(score<60)blocks.add("score")
+            if(!volumeConfirmed)blocks.add("relative volume below ${requiredRelativeVolume}x hard gate"); if(!momentum)blocks.add("RSI momentum not confirmed"); if(!adxConfirmed)blocks.add(if(s.range) "ADX must confirm a ranging market (<25)" else "ADX/DI trend direction not confirmed"); if(score<60)blocks.add("score")
             if(!sequential.ready)blocks.add("sequential confluence: ${sequential.reason}")
             val ready=isConfluenceReady(
                 liquid, geometry, rr, fundingOk, volatility, extended, volumeConfirmed,
-                momentum, entryOk, score, structureConfirmed = structureConfirmed
+                momentum, entryOk, score, structureConfirmed = structureConfirmed,
+                trendStrengthConfirmed = adxConfirmed
             ) && sequential.ready && horizonSupported
             val riskCodes = buildSet {
                 if (!liquid) add(TradeIdeaRiskCode.LOW_LIQUIDITY)
@@ -266,6 +267,7 @@ import kotlin.math.min
                 if (!extended) add(TradeIdeaRiskCode.EXTENDED_ENTRY)
                 if (!volumeConfirmed) add(TradeIdeaRiskCode.LOW_RELATIVE_VOLUME)
                 if (!momentum) add(TradeIdeaRiskCode.MOMENTUM_NOT_CONFIRMED)
+                if (!adxConfirmed) add(TradeIdeaRiskCode.ADX_DI_NOT_CONFIRMED)
                 if (score < 60) add(TradeIdeaRiskCode.LOW_CONFLUENCE_SCORE)
                 if (!entryOk) add(TradeIdeaRiskCode.WAITING_FOR_ENTRY_CONFIRMATION)
                 if (score in 60..69) add(TradeIdeaRiskCode.BELOW_READY_SCORE_THRESHOLD)
@@ -281,8 +283,9 @@ import kotlin.math.min
                 !volatility->"BLOCK: ATR% is outside 0.12–3.0% or volatility expanded over 1.8× versus the prior ATR window."
                 !extended->"BLOCK: Price is extended from setup level; do not chase."
                 !volumeConfirmed->"BLOCK: Relative volume is below the ${requiredRelativeVolume}× hard threshold for this setup."
+                !momentum->"WAIT: RSI momentum is not confirmed for this setup direction."
+                !adxConfirmed->if(s.range) "WAIT: ADX must confirm a weak/ranging market (below 25)." else "WAIT: ADX must be at least 20 and DI must align with the trade direction."
                 !sequential.ready->"WAIT: M15 setup → M5 entry confirmation: ${sequential.reason}"
-                !momentum->"WATCH: RSI/MACD momentum is not aligned; other evidence may still qualify."
                 score<60->"BLOCK: Confluence score is below 60/100."
                 !entryOk->"WAIT: Completed ${executionLabel} EMA9/21 entry confirmation is missing."
                 score<70->"WATCH: Setup is developing; score is below the 70-point READY threshold."
@@ -304,7 +307,7 @@ import kotlin.math.min
                 if(entryOk)"${executionLabel} EMA9/21 confirms entry" else "Waiting for completed ${executionLabel} EMA9/21 confirmation",
                 "${setupLabel} relative volume "+"%.2f×".format(java.util.Locale.US,rv)+" (required ≥${requiredRelativeVolume}× for ${s.name})",
                 "${setupLabel} RSI "+"%.1f".format(java.util.Locale.US,rsi)+(if(momentum)" · momentum aligned" else " · momentum not aligned"),
-                "${bias1Label} ADX/DI "+(directional?.let { "ADX %.1f · +DI %.1f · -DI %.1f".format(java.util.Locale.US,it.adx,it.plusDi,it.minusDi) } ?: "unavailable")+(if(adxConfirmed)" (supportive)" else " (not supportive; scoring only)"),
+                "${bias1Label} ADX/DI "+(directional?.let { "ADX %.1f · +DI %.1f · -DI %.1f".format(java.util.Locale.US,it.adx,it.plusDi,it.minusDi) } ?: "unavailable")+(if(adxConfirmed)" (strategy confirmation passed)" else if(s.range) " (range confirmation failed: ADX must be <25)" else " (trend confirmation failed: ADX ≥20 and directional DI required)"),
                 "Spread "+(spread?.let{"%.1f bps".format(java.util.Locale.US,it)}?:"unavailable")+" · imbalance "+(depth?.let{"%+.2f".format(java.util.Locale.US,it)}?:"unavailable")+" · 5-level bid/ask depth "+(bidDepth?.let{"$"+"%.0f".format(java.util.Locale.US,it)}?:"unavailable")+"/"+(askDepth?.let{"$"+"%.0f".format(java.util.Locale.US,it)}?:"unavailable"),
                 "BTC regime "+(if (btcRegimeKnown) btcBias else "Unknown")+(if(btcRegimeAgainst)" (headwind, not veto)" else " (context only)"),
                 if (btcShockKnown) "BTC 15M impulse "+btcShock+(if(btcShockAgainst)" against setup (risk warning, not veto)" else " (context warning)") else "No fresh BTC 15M impulse warning",
