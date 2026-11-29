@@ -153,10 +153,10 @@ import kotlin.math.min
                         cur.close > cur.open && cur.close > prev.close
                     val bearishReclaim = cur.high >= upperBand && cur.close < upperBand &&
                         cur.close < cur.open && cur.close < prev.close
-                    if (bullishReclaim && rsi <= 48.0)
+                    if (bullishReclaim && rsi <= 42.0)
                         setups.add(Setup("Bollinger Band Reversal", "LONG", lowerBand, true,
                             "Range regime; lower Bollinger band reclaimed by a bullish close"))
-                    if (bearishReclaim && rsi >= 52.0)
+                    if (bearishReclaim && rsi >= 58.0)
                         setups.add(Setup("Bollinger Band Reversal", "SHORT", upperBand, true,
                             "Range regime; upper Bollinger band reclaimed by a bearish close"))
                 }
@@ -196,8 +196,7 @@ import kotlin.math.min
             val momentum=confluenceRsiMomentumConfirmed(s.side, s.range, rsi)
             // Strategy-specific strength confirmation: ranges require weak ADX; trend setups require directional ADX/DI.
             val adxConfirmed = directional?.let { strength ->
-                if (s.range) strength.adx < 25.0
-                else strength.adx >= 20.0 && (if (long) strength.plusDi > strength.minusDi else strength.minusDi > strength.plusDi)
+                confluenceTrendStrengthConfirmed(s.side, s.range, strength.adx, strength.plusDi, strength.minusDi)
             } ?: false
             val requiredRelativeVolume = confluenceExecutionVolumeThreshold(s.name)
             val volumeConfirmed = rv >= requiredRelativeVolume
