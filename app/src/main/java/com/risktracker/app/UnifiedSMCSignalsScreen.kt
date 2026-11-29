@@ -110,9 +110,12 @@ internal object UnifiedSMCScanManager {
             }
         }
 
-        // Do not launch a foreground scan merely because the user opened this
-        // screen. The scheduler owns routine background refreshes; manual retry
-        // is available from the Scan Now button below.
+        // If the cached snapshots are stale when SMC is opened, request a refresh
+        // automatically. Existing in-flight scans are respected.
+        val staleAfterMs = 15L * 60L * 1000L
+        val staleCore = coreUpdatedAt <= 0L || System.currentTimeMillis() - coreUpdatedAt > staleAfterMs
+        val staleAdvanced = advancedUpdatedAt <= 0L || System.currentTimeMillis() - advancedUpdatedAt > staleAfterMs
+        if (!running && (staleCore || staleAdvanced)) refresh(app)
     }
 
     fun refresh(context: android.content.Context) {
