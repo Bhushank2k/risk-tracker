@@ -15,6 +15,17 @@ fun isRecognizedBtcShock(value: String?): Boolean = value in setOf("Bullish", "B
     }
 }
 
+/** Strategy-specific ADX/DI confirmation. Trend setups need ADX >=20 and aligned DI;
+ * range reversals need ADX <25 and do not require directional DI. */
+fun confluenceTrendStrengthConfirmed(
+    side: String, rangeReversal: Boolean, adx: Double, plusDi: Double, minusDi: Double
+): Boolean {
+    if (side !in setOf("LONG", "SHORT") || !adx.isFinite() || !plusDi.isFinite() ||
+        !minusDi.isFinite() || adx < 0.0 || plusDi < 0.0 || minusDi < 0.0) return false
+    return if (rangeReversal) adx < 25.0
+    else adx >= 20.0 && (if (side == "LONG") plusDi > minusDi else minusDi > plusDi)
+}
+
 /** Detect a large completed-candle BTC impulse; this is a warning, never a trade veto. */
  fun detectDirectionalShock(
     candles: List<V2Candle>, now: Long, maxAgeMillis: Long = 30 * 60_000L,
