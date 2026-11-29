@@ -57,7 +57,7 @@ import kotlin.math.min
     liquid: Boolean, geometry: Boolean, rewardRisk: Boolean, funding: Boolean,
     volatility: Boolean, notExtended: Boolean, volume: Boolean, momentum: Boolean,
     entryConfirmed: Boolean, score: Int, structureConfirmed: Boolean = true,
-    trendStrengthConfirmed: Boolean = true
+    trendStrengthConfirmed: Boolean = false
 ): Boolean = liquid && geometry && rewardRisk && funding && volatility &&
     notExtended && volume && momentum && entryConfirmed && structureConfirmed && trendStrengthConfirmed && score >= 70
 
