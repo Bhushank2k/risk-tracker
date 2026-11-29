@@ -12,9 +12,9 @@ internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
         ),
         "MARKET INTELLIGENCE" to listOf(
             "Unified SMC Signals" to 33,
+            "Coin Explosion Radar" to 32
         ),
         "RESEARCH" to listOf(
-            "Coin Explosion Radar" to 32,
             "Market Activity Lab" to 35,
             "Stored Signal Replay" to 39
         ),
@@ -24,7 +24,7 @@ internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
         ),
         "PERFORMANCE & REPORTS" to listOf(
             "Automatic daily target & risk" to 37,
-            "Trading Intelligence" to 36,
+            "Forecasts & Market Regime" to 36,
             "P&L Calendar" to 23
         ),
         "EXCHANGE & ACCOUNT" to listOf(
