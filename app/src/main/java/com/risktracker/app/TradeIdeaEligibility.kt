@@ -22,8 +22,8 @@ internal data class TradeIdeaEligibility(
 }
 
 /**
- * Single source of truth for Trade Ideas approval. Pattern score and RSI are
- * informational; only explicit mandatory gates can approve an entry.
+ * Single source of truth for Trade Ideas approval. RSI band preference is advisory,
+ * but directional RSI momentum, execution confirmation and explicit risk gates are mandatory.
  */
 internal fun evaluateTradeIdeaEligibility(
     idea: TradeIdea,
