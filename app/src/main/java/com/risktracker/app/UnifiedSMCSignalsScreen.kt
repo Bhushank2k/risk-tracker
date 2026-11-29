@@ -41,6 +41,7 @@ internal data class UnifiedSMCScanUiState(
     val total: Int = 0,
     val coreUpdatedAt: Long = 0L,
     val advancedUpdatedAt: Long = 0L,
+    val lastAttemptAt: Long = 0L,
     val error: String? = null
 )
 
@@ -73,7 +74,8 @@ internal object UnifiedSMCScanManager {
             scanned = status.optInt("scanned"),
             total = status.optInt("total"),
             coreUpdatedAt = coreUpdatedAt,
-            advancedUpdatedAt = advancedUpdatedAt
+            advancedUpdatedAt = advancedUpdatedAt,
+            lastAttemptAt = status.optLong("updatedAt")
         )
 
         // Observe WorkManager results too, so background refreshes appear without
@@ -87,6 +89,7 @@ internal object UnifiedSMCScanManager {
                 val coreChanged = latestCoreAt > current.coreUpdatedAt
                 val advancedChanged = latestAdvancedAt > current.advancedUpdatedAt
                 val latestMessage = latestStatus.optString("message", current.progress)
+                val latestAttemptAt = latestStatus.optLong("updatedAt")
                 val latestRunning = latestStatus.optBoolean("running") || scanJob?.isActive == true
                 val latestError = if (!latestRunning &&
                     (latestMessage.contains("failed", ignoreCase = true) ||
@@ -96,6 +99,7 @@ internal object UnifiedSMCScanManager {
                     advanced = if (advancedChanged) AdvancedSMCSignalStore.load(app) else current.advanced,
                     coreUpdatedAt = maxOf(current.coreUpdatedAt, latestCoreAt),
                     advancedUpdatedAt = maxOf(current.advancedUpdatedAt, latestAdvancedAt),
+                    lastAttemptAt = maxOf(current.lastAttemptAt, latestAttemptAt),
                     loading = latestRunning,
                     progress = latestMessage,
                     scanned = latestStatus.optInt("scanned"),
@@ -287,6 +291,8 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
             Text("$scanned / $total active USDT-M perpetual markets checked", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else Text(progress, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (scanState.error != null) Text("Last refresh failed: ${scanState.error}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text("Last attempt: ${scanState.lastAttemptAt.unifiedTimestampLabel()} · Core results: ${scanState.coreUpdatedAt.unifiedTimestampLabel()} · Advanced results: ${scanState.advancedUpdatedAt.unifiedTimestampLabel()}",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Core SMC: ${coreAgeMs.unifiedFreshnessLabel()} · Advanced SMC: ${advancedAgeMs.unifiedFreshnessLabel()}",
             color = if (coreAgeMs > 15L * 60L * 1000L || advancedAgeMs > 15L * 60L * 1000L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
@@ -371,3 +377,5 @@ private fun Double.unifiedPrice(): String = when {
     this >= 1 -> "%.4f".format(Locale.US, this)
     else -> "%.6f".format(Locale.US, this)
 }
+
+private fun Long.unifiedTimestampLabel(): String = if (this <= 0L) "never" else java.text.SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(java.util.Date(this))
