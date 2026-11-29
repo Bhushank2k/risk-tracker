@@ -2,10 +2,7 @@ package com.risktracker.app
 
 /**
  * Single source of truth for secondary destinations shown in Explore.
- *
- * Destination IDs intentionally match the existing MainActivity screen router.
- * Keep these IDs stable: persisted navigation, callbacks and screen ownership
- * are tied to them.
+ * Keep destination IDs stable for compatibility with screen routing.
  */
 internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
     listOf(
@@ -14,9 +11,10 @@ internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
             "Position & leverage calculator" to 2
         ),
         "MARKET INTELLIGENCE" to listOf(
-            "Best Opportunities" to 34,
             "Unified SMC Signals" to 33,
-            "Coin Explosion Radar" to 32,
+            "Coin Explosion Radar" to 32
+        ),
+        "RESEARCH" to listOf(
             "Market Activity Lab" to 35,
             "Stored Signal Replay" to 39
         ),
