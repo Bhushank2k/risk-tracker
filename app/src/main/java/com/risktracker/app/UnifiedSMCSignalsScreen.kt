@@ -190,7 +190,9 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
     }
     val coreAgeMs = if (scanState.coreUpdatedAt > 0L) (clockNow - scanState.coreUpdatedAt).coerceAtLeast(0L) else Long.MAX_VALUE
     val advancedAgeMs = if (scanState.advancedUpdatedAt > 0L) (clockNow - scanState.advancedUpdatedAt).coerceAtLeast(0L) else Long.MAX_VALUE
-    var filter by remember { mutableStateOf("All") }
+    // Default to actionable SMC confirmations; unconfirmed pattern candidates
+    // remain available in a separate diagnostic view.
+    var filter by remember { mutableStateOf("Confirmed") }
     var horizon by remember { mutableStateOf("All") }
     var expanded by remember { mutableStateOf<String?>(null) }
 
@@ -232,8 +234,13 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
             )
         }
     }
-    val visible = remember(rows, filter, horizon) {
-        rows.filter { (filter == "All" || it.side == filter) && (horizon == "All" || it.horizon == horizon) }
+    val confirmedRows = remember(rows) {
+        rows.filter { isUnifiedSmcPatternConfirmed(it.status) }
+    }
+    val visible = remember(rows, confirmedRows, filter, horizon) {
+        val base = if (filter == "Confirmed") confirmedRows else rows
+        base.filter { (filter == "All" || filter == "Confirmed" || it.side == filter) &&
+            (horizon == "All" || it.horizon == horizon) }
     }
 
 
@@ -264,7 +271,7 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("All", "LONG", "SHORT").forEach {
+            listOf("Confirmed", "All", "LONG", "SHORT").forEach {
                 FilterChip(selected = filter == it, onClick = { filter = it }, label = { Text(it) })
             }
         }
@@ -283,8 +290,10 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
         Text("Core SMC: ${coreAgeMs.unifiedFreshnessLabel()} · Advanced SMC: ${advancedAgeMs.unifiedFreshnessLabel()}",
             color = if (coreAgeMs > 15L * 60L * 1000L || advancedAgeMs > 15L * 60L * 1000L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-        Text("${visible.size} combined signals · ${rows.count { it.sources.size > 1 }} confluence matches",
+        Text("${confirmedRows.size} confirmed patterns · ${visible.size} shown · ${rows.count { it.sources.size > 1 }} confluence matches",
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Text("Confirmed means candle-pattern confirmation only. READY TO ENTER requires the separate live execution/risk checks in Trade Ideas.",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         visible.forEach { row ->
             val open = expanded == row.id
             Card(Modifier.fillMaxWidth()) {
@@ -303,7 +312,13 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
                         row.sources.forEach { AssistChip(onClick = {}, label = { Text(it) }) }
                     }
                     row.patterns.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    Text(row.status, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (isUnifiedSmcPatternConfirmed(row.status)) "SMC CONFIRMED · RISK CHECK PENDING"
+                        else row.status,
+                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+                        color = if (isUnifiedSmcPatternConfirmed(row.status)) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Text("Levels: ${row.levelSource}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Source timestamp: ${row.detectedAt.unifiedSignalAge(clockNow)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -321,13 +336,24 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
                 }
             }
         }
-        if (visible.isEmpty() && !loading) Text("No qualifying SMC signals at the moment.", style = MaterialTheme.typography.bodyMedium)
+        if (visible.isEmpty() && !loading) Text(
+            if (filter == "Confirmed") "No confirmed SMC patterns at the moment. Waiting for structure + retest/rejection confirmation."
+            else "No qualifying SMC signals at the moment.",
+            style = MaterialTheme.typography.bodyMedium
+        )
         OutlinedButton(onClick = onOpenTradeIdeas, modifier = Modifier.fillMaxWidth()) {
             Text("Open Trade Ideas for execution validation")
         }
         Text("Signals are candle-derived pattern candidates, not approved entries. READY is intentionally withheld until shared live risk gates (spread, depth, volume, funding, stop validity and net R:R after costs) are verified. Gross R:R is not net R:R.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** Confirmation is deliberately separate from READY-to-enter risk qualification. */
+internal fun isUnifiedSmcPatternConfirmed(status: String): Boolean {
+    val value = status.lowercase(Locale.US)
+    return (value.contains("confirmed") || value.contains("ready")) &&
+        !value.contains("wait") && !value.contains("risk check required")
 }
 
 private fun Long.unifiedFreshnessLabel(): String =
