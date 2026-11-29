@@ -36,7 +36,7 @@ class ConfluenceSignalPolicyTest {
         assertFalse(isTradeIdeaLiquidityAcceptable("OTHER", 3.0, 0.0, 20_000.0, 20_000.0))
     }
     @Test fun readyRequiresHardGatesMomentumAndBalancedScore() {
-        assertTrue(isConfluenceReady(true,true,true,true,true,true,true,true,true,70))
+        assertTrue(isConfluenceReady(true,true,true,true,true,true,true,true,true,70,true,true))
         // Volume and directional momentum are mandatory for READY.
         assertFalse(isConfluenceReady(true,true,true,true,true,true,false,false,true,75))
         assertFalse(isConfluenceReady(false,true,true,true,true,true,true,true,true,100))
@@ -49,7 +49,7 @@ class ConfluenceSignalPolicyTest {
         assertFalse(isConfluenceReady(true,true,true,true,true,true,true,false,true,100))
         assertFalse(isConfluenceReady(true,true,true,true,true,true,true,true,false,100))
         assertFalse(isConfluenceReady(true,true,true,true,true,true,true,true,true,69))
-        assertTrue(isConfluenceReady(true,true,true,true,true,true,true,true,true,75))
+        assertTrue(isConfluenceReady(true,true,true,true,true,true,true,true,true,75,true,true))
     }
 
     @Test fun relativeVolumeAndMomentumAreHardReadyGates() {
