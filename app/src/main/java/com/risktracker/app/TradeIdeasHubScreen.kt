@@ -14,7 +14,7 @@ internal fun TradeIdeasHubScreen(onOpenSmc: () -> Unit = {}) {
    FilterChip(selected=="Best", { selected="Best" }, label={Text("Cross-Scanner")})
    FilterChip(selected=="Compare", { selected="Compare" }, label={Text("Backtest")})
   }
-  Text(when(selected) { "Ideas"->"Strategy-generated setups and execution checks"; "Best"->"Trade Ideas cross-checked with Core and Advanced SMC"; else->"Historical comparison of legacy and strict V2 policies" }, style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.padding(start=16.dp,end=16,bottom=4.dp))
+  Text(when(selected) { "Ideas"->"Strategy-generated setups and execution checks"; "Best"->"Trade Ideas cross-checked with Core and Advanced SMC"; else->"Historical comparison of legacy and strict V2 policies" }, style=MaterialTheme.typography.labelSmall, color=MaterialTheme.colorScheme.onSurfaceVariant, modifier=Modifier.padding(start=16.dp,end=16.dp,bottom=4.dp))
   when(selected) { "Ideas"->DailyTradeIdeasScreen(); "Best"->BestOpportunitiesScreen(onOpenTradeIdeas={selected="Ideas"},onOpenSmc=onOpenSmc); else->SignalPolicyComparisonScreen() }
  }
 }
