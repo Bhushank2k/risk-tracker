@@ -35,9 +35,9 @@ class ConfluenceSignalPolicyTest {
         assertFalse(isTradeIdeaLiquidityAcceptable("SHORT", 3.0, 0.16, 20_000.0, 20_000.0))
         assertFalse(isTradeIdeaLiquidityAcceptable("OTHER", 3.0, 0.0, 20_000.0, 20_000.0))
     }
-    @Test fun readyRequiresHardGatesAndBalancedScoreButNotEverySoftSignal() {
+    @Test fun readyRequiresHardGatesMomentumAndBalancedScore() {
         assertTrue(isConfluenceReady(true,true,true,true,true,true,true,true,true,70))
-        // Volume is a hard execution gate; momentum remains a scored soft signal.
+        // Volume and directional momentum are mandatory for READY.
         assertFalse(isConfluenceReady(true,true,true,true,true,true,false,false,true,75))
         assertFalse(isConfluenceReady(false,true,true,true,true,true,true,true,true,100))
 
@@ -46,15 +46,16 @@ class ConfluenceSignalPolicyTest {
         assertFalse(isConfluenceReady(true,true,true,false,true,true,true,true,true,100))
         assertFalse(isConfluenceReady(true,true,true,true,false,true,true,true,true,100))
         assertFalse(isConfluenceReady(true,true,true,true,true,false,true,true,true,100))
-        assertTrue(isConfluenceReady(true,true,true,true,true,true,true,false,true,100))
+        assertFalse(isConfluenceReady(true,true,true,true,true,true,true,false,true,100))
         assertFalse(isConfluenceReady(true,true,true,true,true,true,true,true,false,100))
         assertFalse(isConfluenceReady(true,true,true,true,true,true,true,true,true,69))
         assertTrue(isConfluenceReady(true,true,true,true,true,true,true,true,true,75))
     }
 
-    @Test fun relativeVolumeIsHardWhileMomentumRemainsSoft() {
+    @Test fun relativeVolumeAndMomentumAreHardReadyGates() {
         assertTrue(TradeIdeaRiskCode.LOW_RELATIVE_VOLUME.blocksEntry)
-        assertFalse(TradeIdeaRiskCode.MOMENTUM_NOT_CONFIRMED.blocksEntry)
+        assertTrue(TradeIdeaRiskCode.MOMENTUM_NOT_CONFIRMED.blocksEntry)
+        assertTrue(TradeIdeaRiskCode.ADX_DI_NOT_CONFIRMED.blocksEntry)
         assertTrue(TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE.blocksEntry)
         assertTrue(TradeIdeaRiskCode.UNSUPPORTED_TIMEFRAME.blocksEntry)
         assertTrue(TradeIdeaRiskCode.LOW_LIQUIDITY.blocksEntry)
@@ -95,8 +96,8 @@ class ConfluenceSignalPolicyTest {
     }
 
     @Test fun setupSpecificRelativeVolumeThresholdsAreEnforced() {
-        assertEquals(0.9, confluenceExecutionVolumeThreshold("Trend pullback"), 0.0)
-        assertEquals(0.9, confluenceExecutionVolumeThreshold("Range reversal"), 0.0)
+        assertEquals(1.0, confluenceExecutionVolumeThreshold("Trend pullback"), 0.0)
+        assertEquals(1.0, confluenceExecutionVolumeThreshold("Range reversal"), 0.0)
         assertEquals(1.2, confluenceExecutionVolumeThreshold("Breakout + retest"), 0.0)
     }
 
