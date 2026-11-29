@@ -272,12 +272,12 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 16 -> "Live Trades"
                 17 -> "Account Activity"
                 18 -> "Binance Sync"
-                21 -> "Daily Trade Ideas"
+                21 -> "Trade Ideas"
                 23 -> "P&L Calendar"
                 29 -> "Explore"
                 32 -> "Coin Explosion Radar"
                 33 -> "Unified SMC Signals"
-                34 -> "Best Opportunities"
+                34 -> "Trade Ideas"
                 35 -> "Market Activity Lab"
                 36 -> "Trading Intelligence"
                 37 -> "Daily Target & Risk"
@@ -466,12 +466,12 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 16 -> LiveTradesScreen()
                 17 -> BinanceStatementsScreen(onBack = { tab = 6 })
                 18 -> BinanceSyncScreen(onSynced = { importedPnl = BinanceSyncData.load(context); exchangeFills = BinanceAutoJournalStore.load(context) }, onJournalImported = { exchangeFills = BinanceAutoJournalStore.load(context) }, onNavigate = { tab = it })
-                21 -> DailyTradeIdeasScreen()
+                21 -> TradeIdeasHubScreen(onOpenSmc = { tab = 33 })
                 23 -> PnlCalendarScreen(trades, exchangeFills, importedPnl)
                 29 -> ExploreScreen(menuGroups, onNavigate = { tab = it })
                 32 -> CoinExplosionRadarScreen()
                 33 -> UnifiedSMCSignalsScreen(onOpenTradeIdeas = { tab = 21 })
-                34 -> BestOpportunitiesScreen(onOpenTradeIdeas = { tab = 21 }, onOpenSmc = { tab = 33 })
+                34 -> TradeIdeasHubScreen(onOpenSmc = { tab = 33 })
                 35 -> MarketActivityLabScreen()
                 36 -> TradingIntelligenceScreen(entries, trades, importedPnl, store.maxDailyLoss)
                 37 -> DailyTargetRiskScreen(entries, trades, exchangeFills)
