@@ -141,11 +141,11 @@ class TradeIdeaEligibilityTest {
     }
 
     @Test
-    fun supportingRsiAndVolumeDoNotOverrideHardGateApproval() {
+    fun unsupportedRsiMomentumBlocksReadyEvenWhenOtherGatesPass() {
         val result = evaluateTradeIdeaEligibility(idea(rsi = 75.0, volumeRatio = 1.06))
-        assertEquals(TradeIdeaEligibilityState.READY, result.state)
-        assertFalse(result.hardGateBlocked)
-        assertTrue(result.checks.any { it.label.startsWith("RSI") && it.passed == false && !it.hardGate })
+        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
+        assertTrue(result.hardGateBlocked)
+        assertTrue(result.checks.any { it.label.startsWith("Directional RSI momentum") && it.passed == false && it.hardGate })
     }
 
     @Test
