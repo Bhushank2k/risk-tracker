@@ -279,7 +279,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 33 -> "Unified SMC Signals"
                 34 -> "Trade Ideas"
                 35 -> "Market Activity Lab"
-                36 -> "Trading Intelligence"
+                36 -> "Forecasts & Market Regime"
                 37 -> "Daily Target & Risk"
                 38 -> "India Business Tax Center"
                 39 -> "Stored Signal Replay"
@@ -505,7 +505,8 @@ private fun ExploreScreen(
 ) {
     val categoryAccents = mapOf(
         "TRADING & TOOLS" to Color(0xFF2874DC),
-        "MARKET DISCOVERY" to Color(0xFF159B68),
+        "MARKET INTELLIGENCE" to Color(0xFF159B68),
+        "RESEARCH" to Color(0xFF9254D1),
         "PERFORMANCE & REPORTS" to Color(0xFF9254D1),
         "EXCHANGE & ACCOUNT" to Color(0xFFDB8730),
         "APP" to Color(0xFFD45B83)
