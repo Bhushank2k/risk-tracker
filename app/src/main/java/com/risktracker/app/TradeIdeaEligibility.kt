@@ -111,6 +111,7 @@ internal fun evaluateTradeIdeaEligibility(
     }?.second
 
     val rsiOk = idea.rsi.isFinite() && (if (isLong) idea.rsi in 42.0..68.0 else idea.rsi in 32.0..58.0)
+    val momentumConfirmed = confluenceRsiMomentumConfirmed(idea.side, isCountertrendReversal, idea.rsi)
     val setupVolumeReview = idea.horizon.startsWith("Intraday", true) &&
         idea.volumeRatio.isFinite() && idea.volumeRatio >= 1.2
     val oiAvailable = idea.oiChangePct?.isFinite() == true
@@ -134,6 +135,7 @@ internal fun evaluateTradeIdeaEligibility(
         TradeIdeaEligibilityCheck("$contextLabel context aligned ($contextBias)", contextAligned, !isCountertrendReversal),
         TradeIdeaEligibilityCheck("$executionLabel execution trend aligned (${idea.bias5m})", executionTrend, false),
         TradeIdeaEligibilityCheck("RSI in preferred entry band ($rsiText)", rsiOk, false),
+        TradeIdeaEligibilityCheck("Directional RSI momentum confirmed", momentumConfirmed, true),
         TradeIdeaEligibilityCheck("Relative volume at least ${"%.1f".format(java.util.Locale.US, volumeThreshold)}× ($volumeText, supporting)", volumeOk, false),
         TradeIdeaEligibilityCheck("Live spread at or below 10 bps ($spreadText)", spreadOk, true),
         TradeIdeaEligibilityCheck("Both 5-level order-book depth sides sufficient ($bidDepthText / $askDepthText)", bothDepthSides, true),
@@ -169,7 +171,7 @@ internal fun evaluateTradeIdeaEligibility(
     val reason: String
     when {
         !validSide -> { state = TradeIdeaEligibilityState.AVOID; reason = "Invalid trade direction." }
-        hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory risk, liquidity, funding or structure gate failed." }
+        hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory risk, liquidity, funding, momentum or strategy-confirmation gate failed." }
         !stopNotHit -> { state = TradeIdeaEligibilityState.AVOID; reason = "Live price has reached or crossed the stop." }
         !fresh -> { state = TradeIdeaEligibilityState.AVOID; reason = "Market snapshot has expired." }
         hardUnknown -> { state = TradeIdeaEligibilityState.WAIT; reason = "A mandatory market-data or strategy-validation value is unavailable; refresh data before considering entry." }
