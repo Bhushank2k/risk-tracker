@@ -34,7 +34,7 @@ fun TradeJournalScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilterChip(selected = section == "History", onClick = { section = "History" }, label = { Text("Trade history") })
-            FilterChip(selected = section == "Analytics", onClick = { section = "Analytics" }, label = { Text("Performance") })
+            FilterChip(selected = section == "Analytics", onClick = { section = "Analytics" }, label = { Text("Exchange analytics") })
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (section == "Analytics") {
