@@ -101,6 +101,17 @@ class ConfluenceSignalPolicyTest {
         assertEquals(1.2, confluenceExecutionVolumeThreshold("Breakout + retest"), 0.0)
     }
 
+    @Test fun trendStrengthConfirmationIsStrategySpecific() {
+        assertTrue(confluenceTrendStrengthConfirmed("LONG", false, 20.0, 25.0, 18.0))
+        assertFalse(confluenceTrendStrengthConfirmed("LONG", false, 19.9, 25.0, 18.0))
+        assertFalse(confluenceTrendStrengthConfirmed("LONG", false, 25.0, 18.0, 25.0))
+        assertTrue(confluenceTrendStrengthConfirmed("SHORT", false, 22.0, 18.0, 25.0))
+        assertTrue(confluenceTrendStrengthConfirmed("LONG", true, 24.9, 18.0, 25.0))
+        assertFalse(confluenceTrendStrengthConfirmed("LONG", true, 25.0, 18.0, 25.0))
+        assertFalse(confluenceTrendStrengthConfirmed("OTHER", false, 25.0, 18.0, 25.0))
+        assertFalse(confluenceTrendStrengthConfirmed("LONG", false, Double.NaN, 25.0, 18.0))
+    }
+
     @Test fun volumeConfluenceAwardsPartialCreditBelowPreferredThreshold() {
         val base = listOf(true,true,true,true,true,true,false,false)
         fun score(volume: Double) = confluenceScore(
