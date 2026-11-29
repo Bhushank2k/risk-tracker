@@ -34,7 +34,7 @@ internal fun TradeIdeasHubScreen(onOpenSmc: () -> Unit = {}) {
             else "Trade Ideas cross-checked with Core and Advanced SMC",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, bottom = 4.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
         )
         if (selected == "Ideas") {
             DailyTradeIdeasScreen()
