@@ -121,7 +121,10 @@ fun isRecognizedBtcShock(value: String?): Boolean = value in setOf("Bullish", "B
 
 /** Minimum relative volume required on the execution candle for this setup family. */
  fun confluenceExecutionVolumeThreshold(setup: String): Double =
-    if (setup.contains("breakout", ignoreCase = true)) 1.20 else 0.90
+    when {
+        setup.contains("breakout", ignoreCase = true) -> 1.20
+        else -> 1.00
+    }
 
 
 /** Confidence guardrails lower scores when independent context is missing or market conditions are hostile. */
