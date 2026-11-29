@@ -75,7 +75,7 @@ fun TradingIntelligenceScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Trading intelligence", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Forecasts & market regime", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 "Historical decision support built from reconciled trading records. Forecasts are estimates, not promises.",
                 style = MaterialTheme.typography.bodySmall,
