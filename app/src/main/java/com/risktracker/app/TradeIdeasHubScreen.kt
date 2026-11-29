@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
  * same idea universe, so it lives here instead of a separate Explore destination.
  */
 @Composable
-internal fun TradeIdeasHubScreen() {
+internal fun TradeIdeasHubScreen(onOpenSmc: () -> Unit = {}) {
     var selected by remember { mutableStateOf("Ideas") }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -41,7 +41,7 @@ internal fun TradeIdeasHubScreen() {
         } else {
             BestOpportunitiesScreen(
                 onOpenTradeIdeas = { selected = "Ideas" },
-                onOpenSmc = { /* SMC remains available in Explore */ }
+                onOpenSmc = onOpenSmc
             )
         }
     }
