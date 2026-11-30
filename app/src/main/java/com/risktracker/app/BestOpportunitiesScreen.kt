@@ -196,7 +196,7 @@ internal fun BestOpportunitiesScreen(
                     if (item.idea != null) {
                         Text("Daily score ${item.idea.score}/100 · SMC score ${item.smc?.score?.toString() ?: "—"}",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        item.eligibility?.let { Text("Execution validation · ${it.reason}", style = MaterialTheme.typography.bodySmall) }
+                        item.eligibility?.let { Text("${it.tier.name} · ${it.reason}", style = MaterialTheme.typography.bodySmall, fontWeight = if (it.tier == TradeIdeaSignalTier.READY) FontWeight.SemiBold else FontWeight.Normal) }
                     } else {
                         Text("SMC score ${item.smc?.score ?: 0}/100 · waiting for Daily Trade Ideas execution validation",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
