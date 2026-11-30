@@ -44,6 +44,15 @@ class CoinExplosionRadarEngineTest {
         assertEquals(ExplosionDirection.LONG, signal.direction)
     }
 
+    @Test fun recognizes24hMoverDirection() {
+        val rising = CoinExplosionRadarEngine.analyze("TESTUSDT", candles(), context.copy(symbolChange24hPct = 8.5))!!
+        val falling = CoinExplosionRadarEngine.analyze("TESTUSDT", candles(), context.copy(symbolChange24hPct = -9.0))!!
+        assertEquals(ExplosionDirection.LONG, rising.direction)
+        assertEquals(ExplosionDirection.SHORT, falling.direction)
+        assertTrue(rising.score >= 16)
+        assertTrue(rising.reasons.any { it.contains("24h mover") })
+    }
+
     @Test fun replayReportsCostsAndDoesNotInventTradesOnShortHistory() {
         val short = CoinExplosionRadarEngine.replay(candles(50))
         assertEquals(0, short.trades)
