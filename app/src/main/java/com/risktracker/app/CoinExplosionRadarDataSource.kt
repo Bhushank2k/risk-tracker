@@ -77,7 +77,7 @@ object CoinExplosionRadarDataSource {
                                 catch (_: Exception) { null }
                             } else null
                             val context = ExplosionMarketContext(qv, spreads[symbol], funding[symbol], btcChange,
-                                oiChange, oiChange != null)
+                                oiChange, oiChange != null, tickerMap[symbol]?.second)
                             CoinExplosionRadarEngine.analyze(symbol, rows, context, config)
                         } catch (cancel: CancellationException) {
                             throw cancel
