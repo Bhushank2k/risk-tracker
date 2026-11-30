@@ -3,6 +3,7 @@ package com.risktracker.app
 import kotlin.math.abs
 
 internal enum class TradeIdeaEligibilityState { READY, WAIT, AVOID }
+internal enum class TradeIdeaSignalTier { READY, DEVELOPING, WATCH, AVOID }
 
 internal data class TradeIdeaEligibilityCheck(
     val label: String,
@@ -14,7 +15,8 @@ internal data class TradeIdeaEligibility(
     val state: TradeIdeaEligibilityState,
     val checks: List<TradeIdeaEligibilityCheck>,
     val estimatedNetR: Double,
-    val reason: String
+    val reason: String,
+    val tier: TradeIdeaSignalTier = when (state) { TradeIdeaEligibilityState.READY -> TradeIdeaSignalTier.READY; TradeIdeaEligibilityState.AVOID -> TradeIdeaSignalTier.AVOID; else -> TradeIdeaSignalTier.WATCH }
 ) {
     /** A failed gate is a confirmed rejection; unavailable data is pending, not a failure. */
     val hardGateBlocked: Boolean get() = checks.any { it.hardGate && it.passed == false }
@@ -189,5 +191,21 @@ internal fun evaluateTradeIdeaEligibility(
         !requireEntryConfirmation && pendingConfirmation -> { state = TradeIdeaEligibilityState.READY; reason = "Hard risk gates pass; waiting for the entry trigger." }
         else -> { state = TradeIdeaEligibilityState.READY; reason = "All mandatory gates and entry confirmation pass." }
     }
-    return TradeIdeaEligibility(state, checks, netR, reason)
+    val keyMissing = listOf(!executionTrend, confirmation != true, !idea.entryTriggered, idea.score < 55, volumeOk == false).count { it }
+    val developing = !hardFailed && !hardUnknown && stopNotHit && fresh && netRewardOk == true &&
+        idea.score >= 55 && keyMissing in 1..2 && !favorableExtension
+    val tier = when {
+        state == TradeIdeaEligibilityState.READY -> TradeIdeaSignalTier.READY
+        state == TradeIdeaEligibilityState.AVOID || hardFailed || !stopNotHit || !fresh -> TradeIdeaSignalTier.AVOID
+        developing -> TradeIdeaSignalTier.DEVELOPING
+        idea.score >= 40 && !hardFailed && stopNotHit && fresh -> TradeIdeaSignalTier.WATCH
+        else -> TradeIdeaSignalTier.AVOID
+    }
+    val tierReason = when (tier) {
+        TradeIdeaSignalTier.READY -> "READY · all entry and risk gates passed."
+        TradeIdeaSignalTier.DEVELOPING -> "DEVELOPING · viable setup with $keyMissing key confirmation(s) pending; not an entry signal."
+        TradeIdeaSignalTier.WATCH -> "WATCH · early setup/momentum context; wait for stronger confirmations."
+        TradeIdeaSignalTier.AVOID -> reason
+    }
+    return TradeIdeaEligibility(state, checks, netR, tierReason, tier)
 }
