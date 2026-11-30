@@ -27,7 +27,8 @@ data class ExplosionMarketContext(
     val fundingRate: Double?,
     val btcChange24hPct: Double?,
     val openInterestChangePct: Double?,
-    val openInterestAvailable: Boolean = false
+    val openInterestAvailable: Boolean = false,
+    val symbolChange24hPct: Double? = null
 )
 
 data class ExplosionBreakdown(
@@ -131,12 +132,23 @@ object CoinExplosionRadarEngine {
         }
         val rs = context.btcChange24hPct
         val coinChangeProxy = if (rows.size >= 25) (last.close / rows[rows.size - 25].close - 1.0) * 100.0 else 0.0
-        val relativeStrength = if (rs != null) when {
+        val relativeStrengthPoints = if (rs != null) when {
             coinChangeProxy - rs >= 5.0 -> 20
             coinChangeProxy - rs >= 2.5 -> 14
             coinChangeProxy - rs >= 1.0 -> 8
             else -> 0
         } else 0
+        val moverPoints = context.symbolChange24hPct?.takeIf { it.isFinite() }?.let { change ->
+            when {
+                abs(change) >= 12.0 -> 20
+                abs(change) >= 7.0 -> 16
+                abs(change) >= 4.0 -> 12
+                abs(change) >= 2.0 -> 8
+                abs(change) >= 1.0 -> 4
+                else -> 0
+            }
+        } ?: 0
+        val relativeStrength = max(relativeStrengthPoints, moverPoints)
         val oi = context.openInterestChangePct
         val oiPoints = if (!context.openInterestAvailable || oi == null) 0 else when {
             oi >= 5.0 -> 15
@@ -151,6 +163,8 @@ object CoinExplosionRadarEngine {
         val flowLong = takerRatio >= 0.52
         val flowShort = takerRatio <= 0.48
         val direction = when {
+            context.symbolChange24hPct != null && context.symbolChange24hPct.isFinite() &&
+                abs(context.symbolChange24hPct) >= 1.0 -> if (context.symbolChange24hPct >= 0.0) ExplosionDirection.LONG else ExplosionDirection.SHORT
             flowLong -> ExplosionDirection.LONG
             flowShort -> ExplosionDirection.SHORT
             longPressure -> ExplosionDirection.LONG
@@ -187,7 +201,8 @@ object CoinExplosionRadarEngine {
             add("Last-hour quote volume %.2f× its prior 20-hour average".format(relativeVolume))
             add("Taker-buy share %.1f%%".format(takerRatio * 100.0))
             if (context.openInterestAvailable && oi != null) add("Open interest change %.2f%%".format(oi))
-            if (relativeStrength > 0) add("Outperforming BTC over the recent 24-bar window")
+            if (relativeStrengthPoints > 0) add("Relative strength vs BTC over recent candles")
+            context.symbolChange24hPct?.takeIf { it.isFinite() && abs(it) >= 1.0 }?.let { add("24h mover: %+.2f%%".format(it)) }
             if (breakout) add("Latest completed candle closed beyond the prior range")
         }
         return ExplosionSignal(symbol, score, stage, direction, last.close, trigger, invalidation, atr,
