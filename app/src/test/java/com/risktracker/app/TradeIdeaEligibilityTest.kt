@@ -53,6 +53,31 @@ class TradeIdeaEligibilityTest {
     )
 
     @Test
+    fun readySetupIsTieredReady() {
+        assertEquals(TradeIdeaSignalTier.READY, evaluateTradeIdeaEligibility(idea()).tier)
+    }
+
+    @Test
+    fun pendingEntryWithOnlyTwoConfirmationsMissingIsDeveloping() {
+        val candidate = idea(entryTriggered = false, confirmation = false)
+        val result = evaluateTradeIdeaEligibility(candidate)
+        assertEquals(TradeIdeaSignalTier.DEVELOPING, result.tier)
+        assertTrue(result.reason.contains("not an entry signal"))
+    }
+
+    @Test
+    fun lowScoreValidSetupIsWatchRatherThanReady() {
+        val candidate = idea().copy(score = 50)
+        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(candidate).tier)
+    }
+
+    @Test
+    fun failedHardRiskGateCannotBeDeveloping() {
+        val candidate = idea().copy(spreadBps = 15.0)
+        assertEquals(TradeIdeaSignalTier.AVOID, evaluateTradeIdeaEligibility(candidate).tier)
+    }
+
+    @Test
     fun fullyQualifiedSetupIsReady() {
         val result = evaluateTradeIdeaEligibility(idea())
         assertEquals(TradeIdeaEligibilityState.READY, result.state)
