@@ -4,14 +4,14 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-enum class ExplosionStage { BUILDING, IGNITION, CONFIRMED, REJECTED }
+enum class ExplosionStage { WATCH, BUILDING, IGNITION, CONFIRMED, REJECTED }
 enum class ExplosionDirection { LONG, SHORT, NEUTRAL }
 
 data class ExplosionConfig(
     val minimumQuoteVolumeUsd: Double = 2_000_000.0,
     val maximumSpreadBps: Double = 30.0,
     val maximumFundingRateAbs: Double = 0.0008,
-    val watchScore: Int = 55,
+    val watchScore: Int = 35,
     val ignitionScore: Int = 70,
     val lookbackBars: Int = 24,
     val volumeLookbackBars: Int = 20,
@@ -192,7 +192,7 @@ object CoinExplosionRadarEngine {
             breakout && relativeVolume >= 1.2 && score >= config.ignitionScore -> ExplosionStage.CONFIRMED
             score >= config.ignitionScore -> ExplosionStage.IGNITION
             score >= config.watchScore -> ExplosionStage.BUILDING
-            else -> ExplosionStage.BUILDING
+            else -> ExplosionStage.WATCH
         }
         val invalidation = if (direction == ExplosionDirection.LONG) low - (atr ?: 0.0) * 0.25 else high + (atr ?: 0.0) * 0.25
         val trigger = if (direction == ExplosionDirection.LONG) high else low
