@@ -38,7 +38,7 @@ fun CoinExplosionRadarScreen() {
             runCatching { CoinExplosionRadarDataSource.scan(config) }
                 .onSuccess {
                     result = it
-                    selected = it.signals.firstOrNull { signal -> signal.stage != ExplosionStage.REJECTED && signal.score >= config.watchScore }
+                    selected = it.signals.filter { signal -> signal.stage != ExplosionStage.REJECTED }.maxByOrNull { signal -> signal.score }
                     status = "Scanned ${it.scanned} contracts · ${it.signals.count { s -> s.stage != ExplosionStage.REJECTED }} passed safety filters · ${it.failed.size} data failures."
                 }
                 .onFailure { status = AppErrorMessage.from(it, "Radar scan failed. Check your connection and retry.") }
@@ -46,12 +46,12 @@ fun CoinExplosionRadarScreen() {
         }
     }
 
-    val visible = result?.signals.orEmpty().filter { showRejected || (it.stage != ExplosionStage.REJECTED && it.score >= config.watchScore) }
+    val visible = result?.signals.orEmpty().filter { showRejected || (it.stage != ExplosionStage.REJECTED && it.score >= config.watchScore) }.sortedByDescending { it.score }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("Coin Explosion Radar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Early pressure scanner · 1h candles · 1–24h research horizon · Binance USD-M public market data · read-only",
+                Text("Market-mover discovery · 1h candles + 24h direction · Binance USD-M public market data · read-only",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -66,7 +66,7 @@ fun CoinExplosionRadarScreen() {
                     Text("Maximum spread: ${"%.0f".format(config.maximumSpreadBps)} bps")
                     Slider(value = config.maximumSpreadBps.toFloat(), onValueChange = { config = config.copy(maximumSpreadBps = it.toDouble()) }, valueRange = 5f..50f)
                     Text("Early-warning threshold: ${config.watchScore}/100")
-                    Slider(value = config.watchScore.toFloat(), onValueChange = { config = config.copy(watchScore = it.toInt(), ignitionScore = maxOf(config.ignitionScore, it.toInt())) }, valueRange = 35f..75f, steps = 7)
+                    Slider(value = config.watchScore.toFloat(), onValueChange = { config = config.copy(watchScore = it.toInt(), ignitionScore = maxOf(config.ignitionScore, it.toInt())) }, valueRange = 20f..75f, steps = 10)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { scan() }, enabled = !loading) { Text(if (loading) "Scanning…" else "Scan all USDT pairs") }
                         OutlinedButton(onClick = { showRejected = !showRejected }) { Text(if (showRejected) "Hide rejected" else "Show rejected") }
@@ -82,12 +82,12 @@ fun CoinExplosionRadarScreen() {
             Card {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("How to read the score", fontWeight = FontWeight.SemiBold)
-                    Text("BUILDING = early pressure, IGNITION = stronger confluence, CONFIRMED = completed-candle breakout. A high score is a research rank, not a probability of profit. Missing open-interest/funding/spread data is never silently treated as bullish.",
+                    Text("WATCH = directional/mover candidate, BUILDING = early pressure, IGNITION = stronger confluence, CONFIRMED = completed-candle breakout. A high score is a research rank, not a probability of profit. Missing open-interest/funding/spread data is never silently treated as bullish.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        if (visible.isEmpty() && result != null) item { Text("No candidates reached the ${config.watchScore}/100 early-warning threshold. This is a valid result; do not lower safety limits just to force signals.") }
+        if (visible.isEmpty() && result != null) item { Text("No safe candidates reached ${config.watchScore}/100. Try a lower research-ranking threshold; liquidity, spread and funding safety filters remain enforced.") }
         items(visible, key = { it.symbol }) { signal ->
             Card(Modifier.fillMaxWidth().clickable { selected = signal; replay = null }) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
