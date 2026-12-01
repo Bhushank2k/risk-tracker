@@ -1,6 +1,7 @@
 package com.risktracker.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -61,6 +62,39 @@ class QuickScanPolicyTest {
         assertEquals(2, shortlist.size)
         assertTrue(shortlist.any { it.symbol == "BTCUSDT" })
         assertTrue(shortlist.any { it.symbol == "FASTUSDT" })
+    }
+
+    @Test fun shortlistReservesSlotsForBothUpAndDownMovers() {
+        val tickers = listOf(
+            ScanTicker("BTCUSDT", 100_000_000.0, 0.2, 60_000.0, 0.5),
+            ScanTicker("UP1USDT", 20_000_000.0, 12.0, 2.0, 8.0),
+            ScanTicker("UP2USDT", 18_000_000.0, 8.0, 2.0, 6.0),
+            ScanTicker("DOWN1USDT", 10_000_000.0, -9.0, 3.0, 6.0),
+            ScanTicker("DOWN2USDT", 8_000_000.0, -5.0, 3.0, 4.0),
+            ScanTicker("QUIETUSDT", 2_000_000.0, 0.2, 1.0, 0.2)
+        )
+        val selected = quickScanShortlist(tickers, 5)
+        assertTrue(selected.any { it.changePct >= QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT })
+        assertTrue(selected.any { it.changePct <= -QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT })
+    }
+
+    @Test fun rawDailyMoversBecomeWatchOnlyRowsWithDirection() {
+        val micro = MarketMicrostructure(5.0, 0.1, 0.0001, null, 20_000.0, 20_000.0)
+        val up = buildMarketMoverWatchIdea(ScanTicker("UPUSDT", 8_000_000.0, 7.0, 2.0, 4.0), micro)!!
+        val down = buildMarketMoverWatchIdea(ScanTicker("DOWNUSDT", 8_000_000.0, -6.0, 2.0, 4.0), micro)!!
+        assertEquals("LONG", up.side)
+        assertEquals("SHORT", down.side)
+        assertFalse(up.entryTriggered)
+        assertFalse(down.entryTriggered)
+        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(up).tier)
+        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(down).tier)
+        assertTrue(up.warning.contains("WATCH ONLY"))
+    }
+
+    @Test fun smallMoveAndLowLiquidityDoNotCreateMoverWatchRows() {
+        val micro = MarketMicrostructure(null, null, null, null)
+        assertTrue(buildMarketMoverWatchIdea(ScanTicker("SMALLUSDT", 8_000_000.0, 2.0, 2.0, 1.0), micro) == null)
+        assertTrue(buildMarketMoverWatchIdea(ScanTicker("THINUSDT", 500_000.0, 8.0, 2.0, 4.0), micro) == null)
     }
 
     @Test fun shortlistDoesNotDiscardMarketsWhenUniverseFitsLimit() {

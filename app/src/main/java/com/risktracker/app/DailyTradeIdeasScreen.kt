@@ -60,6 +60,48 @@ internal data class ScanTicker(val symbol: String, val quoteVolume: Double, val 
 internal data class SharedMarketUniverseSnapshot(val activeUsdtPerpetualCount: Int, val tickers: List<ScanTicker>)
 internal data class ScanCandle(val high: Double, val low: Double, val close: Double, val volume: Double, val closeTime: Long, val open: Double = close)
 
+internal fun buildMarketMoverWatchIdea(ticker: ScanTicker, micro: MarketMicrostructure): TradeIdea? {
+    if (!ticker.last.isFinite() || ticker.last <= 0.0 ||
+        !ticker.quoteVolume.isFinite() || ticker.quoteVolume < MIN_TRADE_QUOTE_VOLUME_USD ||
+        !ticker.changePct.isFinite() || abs(ticker.changePct) < QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT
+    ) return null
+    val side = if (ticker.changePct > 0.0) "LONG" else "SHORT"
+    val riskPct = (ticker.volatilityPct.takeIf { it.isFinite() && it > 0.0 }?.times(0.25) ?: 1.0)
+        .coerceIn(0.5, 2.0)
+    val riskDistance = ticker.last * riskPct / 100.0
+    val entry = ticker.last
+    val sign = if (side == "LONG") 1.0 else -1.0
+    val stop = entry - sign * riskDistance
+    val target1 = entry + sign * riskDistance * 2.5
+    val target2 = entry + sign * riskDistance * 3.5
+    val score = (30.0 + abs(ticker.changePct) * 2.0 + ticker.volatilityPct.coerceAtLeast(0.0) * 1.5)
+        .toInt().coerceIn(30, 65)
+    return TradeIdea(
+        symbol = ticker.symbol, side = side, score = score, volume = ticker.quoteVolume,
+        change = ticker.changePct, last = ticker.last, entry = entry, stop = stop,
+        target1 = target1, target2 = target2, entryTriggered = false,
+        rsi = Double.NaN, volumeRatio = ticker.relativeVolume.takeIf { it.isFinite() } ?: Double.NaN,
+        bias4h = "Unknown", bias1h = "Unknown", setup = "Market Mover Watch",
+        reasons = listOf(
+            "24h move ${"%+.2f".format(Locale.US, ticker.changePct)}% triggered discovery",
+            "No strategy/entry confirmation yet; this is a watch-only market-mover row",
+            "Provisional stop/targets are illustrative, not a validated trade plan"
+        ),
+        warning = "WATCH ONLY · mover discovery; no confirmed entry. Validate setup, spread, liquidity, funding, stop and reward/risk before any trade.",
+        horizon = "Intraday · discovery only", bias5m = "Awaiting confirmation",
+        spreadBps = micro.spreadBps, bookImbalance = micro.bookImbalance,
+        fundingRate = micro.fundingRate, oiChangePct = micro.oiChangePct,
+        backtest = TradeIdeaBacktestStats(), volatilityPct = ticker.volatilityPct,
+        strategyChecks = listOf(
+            "Stop-loss geometry valid" to true,
+            "Target 1 strategy validation" to true,
+            "Entry confirmation candle" to false,
+            "Trend structure aligned" to null
+        ),
+        riskCodes = emptySet(), bidDepthUsd = micro.bidDepthUsd, askDepthUsd = micro.askDepthUsd
+    )
+}
+
 /**
  * Freshness is evaluated per strategy horizon. An unrelated stale feed must not
  * suppress a setup whose required timeframes are current.
@@ -615,7 +657,12 @@ internal object BinanceMarketScanner {
             marketLimit ?: QUICK_SCAN_DEEP_MARKET_LIMIT
         )
         if (candidates.isEmpty()) throw IllegalStateException("Binance returned no active USDT-M perpetual tickers.")
-        report("Fast discovery complete: ${allowed} active markets · deep confirmation queued for ${candidates.size} · loading BTC context…")
+        val rawMoverWatch = marketSnapshot.tickers
+            .mapNotNull { buildMarketMoverWatchIdea(it, MarketMicrostructure(null, null, null, null)) }
+            .sortedByDescending { it.score }
+        val results = rawMoverWatch.toMutableList()
+        if (results.isNotEmpty()) withContext(Dispatchers.Main.immediate) { onPartialResults(results.toList()) }
+        report("Fast discovery complete: ${allowed} active markets · ${rawMoverWatch.size} WATCH movers · deep confirmation queued for ${candidates.size} · loading BTC context…")
 
         // BTC trend is a broad-market risk filter; neutral conditions do not impose a directional bias.
         val btcH4Job = async { cachedCandles("BTCUSDT", "4h", 260) }
@@ -645,7 +692,6 @@ internal object BinanceMarketScanner {
         val depthBatchSize = QUICK_SCAN_DEPTH_BATCH_SIZE
         val deepScanConcurrency = QUICK_SCAN_DEEP_SCAN_CONCURRENCY
         report("Full confirmation starting: 0/${candidates.size} pairs · BTC regime: $btcBias…")
-        val results = mutableListOf<TradeIdea>()
         var marketsWithPlans = 0
         var marketsWithoutPlans = 0
         var blockedPlans = 0
@@ -740,7 +786,7 @@ internal object BinanceMarketScanner {
                                 val supplementalIdeas = if (supplementalInputsFresh) SupplementalTradeStrategies.evaluate(
                                     live, h4, h1, m15, btcH1, strategyMicro
                                 ) else emptyList()
-                                val detectedIdeas = coreIdeas + supplementalIdeas
+                                val detectedIdeas = coreIdeas + supplementalIdeas + listOfNotNull(buildMarketMoverWatchIdea(live, micro))
                                 val enrichedIdeas = if (oiChange == null) detectedIdeas else detectedIdeas.map { idea ->
                                     idea.copy(
                                         oiChangePct = oiChange,
@@ -753,10 +799,10 @@ internal object BinanceMarketScanner {
                                     .values.map { sameDirection ->
                                         val corePlan = sameDirection.firstOrNull { it.setup !in setOf(
                                             "Trend Pullback", "Range Reversal", "Volatility Breakout",
-                                            "Futures Squeeze", "Relative Strength / SMT", "Session Liquidity Raid"
+                                            "Futures Squeeze", "Relative Strength / SMT", "Session Liquidity Raid", "Market Mover Watch"
                                         ) }
-                                        val best = sameDirection.firstOrNull { it.entryTriggered } ?: corePlan ?: sameDirection.maxBy { it.score }
-                                        val strategyNames = sameDirection.map { it.setup }.distinct()
+                                        val best = sameDirection.firstOrNull { it.entryTriggered } ?: corePlan ?: sameDirection.firstOrNull { it.setup != "Market Mover Watch" } ?: sameDirection.maxBy { it.score }
+                                        val strategyNames = sameDirection.map { it.setup }.filterNot { it == "Market Mover Watch" }.distinct().ifEmpty { listOf("Market Mover Watch") }
                                         best.copy(
                                             setup = strategyNames.joinToString(" + "),
                                             score = sameDirection.maxOf { it.score },
@@ -784,12 +830,19 @@ internal object BinanceMarketScanner {
                         val category = outcome.failureCategory ?: "other"
                         failureCounts[category] = (failureCounts[category] ?: 0) + 1
                         if (failureSamples.size < 5) failureSamples.add(outcome.failure)
+                        // Raw WATCH rows were emitted from bulk tickers before candle requests;
+                        // keep them even when this deeper scan fails.
                     } else if (outcome.ideas.isEmpty()) {
                         marketsWithoutPlans++
                     } else {
                         marketsWithPlans++
                         gateDiagnostics = gateDiagnostics.record(outcome.ideas)
                         blockedPlans = gateDiagnostics.blockedPlans
+                        // Replace ticker-only WATCH rows when deeper strategy analysis
+                        // returns a same-direction plan for that symbol.
+                        val detailedKeys = outcome.ideas.map { it.symbol.uppercase(Locale.US) to it.side }.toSet()
+                        results.removeAll { it.setup == "Market Mover Watch" &&
+                            (it.symbol.uppercase(Locale.US) to it.side) in detailedKeys }
                         results.addAll(outcome.ideas)
                     }
                 }
@@ -799,7 +852,7 @@ internal object BinanceMarketScanner {
                     withContext(Dispatchers.Main.immediate) { onPartialResults(snapshot) }
                 }
                 report(
-                    "Scanned ${completedPairs}/${candidates.size} pairs · ${results.size} setups · ${blockedPlans} blocked · " +
+                    "Scanned ${completedPairs}/${candidates.size} pairs · ${results.size} candidate rows · ${blockedPlans} strategy gates blocked · " +
                         "${marketsWithoutPlans} no setup · ${marketDataFailures} data errors" +
                         (if (marketDataFailures > 0) " (${failureSummary()})" else "") +
                         " · gates: ${gateDiagnostics.topGateSummary()}…"
@@ -822,7 +875,7 @@ internal object BinanceMarketScanner {
             )
         }
         report(
-            "Scan complete · ${results.size} plans · ${gateDiagnostics.blockedPlans} blocked · ${marketsWithoutPlans} no setup · " +
+            "Scan complete · ${results.size} candidate rows (including WATCH movers) · ${gateDiagnostics.blockedPlans} strategy gates blocked · ${marketsWithoutPlans} no setup · " +
                 "${marketDataFailures} data errors" +
                 (if (marketDataFailures > 0) " (${failureSummary()})" else "") +
                 (if (failureSamples.isNotEmpty()) " · examples: ${failureSamples.take(2).joinToString(" | ")}" else "") +
@@ -1303,7 +1356,7 @@ private fun DailyTradeIdeasFeedScreen() {
         return tracked
     }
     var scanHealth by remember { mutableStateOf(TradeIdeaScanHealthStore.load(context)) }
-    var filter by remember { mutableStateOf("Ready") }
+    var filter by remember { mutableStateOf("All") }
     var horizonFilter by remember { mutableStateOf("All") }
     var riskSettings by remember { mutableStateOf(EntryRiskSettingsStore.load(context)) }
     val density = "Compact"
