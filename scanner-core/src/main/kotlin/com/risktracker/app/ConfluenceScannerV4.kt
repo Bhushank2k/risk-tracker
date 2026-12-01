@@ -323,10 +323,13 @@ import kotlin.math.min
             // volume, swing structure and sequential context contribute to score/explanation,
             // but are no longer stacked as independent vetoes.
             val ready = hardRiskPass && entryOk && score >= 70
+            // Only confirmed market/data hazards make a candidate AVOID.
+            // Extended entries, volatility suitability and unsupported horizons still
+            // block READY via hardRiskPass, but remain visible for discovery/review.
             val knownUnsafe = spread?.let { !it.isFinite() || it !in 0.0..MAX_TRADE_SPREAD_BPS } == true ||
                 listOf(bidDepth, askDepth).any { it?.let { d -> !d.isFinite() || d < MIN_BOOK_SIDE_DEPTH_USD } == true } ||
                 depth?.let { !it.isFinite() || it !in -1.0..1.0 || (long && it < -0.15) || (!long && it > 0.15) } == true ||
-                (funding != null && funding.isFinite() && !fundingOk) || !geometry || !extended || !volatility || !horizonSupported
+                (funding != null && funding.isFinite() && !fundingOk) || !geometry
             val signalTier = when {
                 ready -> TradeIdeaSignalTier.READY
                 knownUnsafe -> TradeIdeaSignalTier.AVOID
