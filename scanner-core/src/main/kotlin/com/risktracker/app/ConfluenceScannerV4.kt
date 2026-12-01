@@ -298,7 +298,9 @@ import kotlin.math.min
                 !sequential.ready->"SUPPORTING: Sequential context is incomplete: ${sequential.reason}"
                 score<55->"WATCH: Score is below the 55-point DEVELOPING threshold."
                 !entryOk->"WAIT: Completed ${executionLabel} EMA9/21 entry confirmation is missing."
-                signalTier==TradeIdeaSignalTier.DEVELOPING->"DEVELOPING: Safety gates pass; score ≥55. Missing confirmations are supporting factors, not automatic vetoes."\n                signalTier==TradeIdeaSignalTier.WATCH->"WATCH: Early setup score ≥40; wait for stronger confirmation."\n                signalTier==TradeIdeaSignalTier.AVOID->"AVOID: Mandatory risk gates failed or score is too low."
+                signalTier==TradeIdeaSignalTier.DEVELOPING->"DEVELOPING: Safety gates pass; score ≥55. Missing confirmations are supporting factors, not automatic vetoes."
+                signalTier==TradeIdeaSignalTier.WATCH->"WATCH: Early setup score ≥40; wait for stronger confirmation."
+                signalTier==TradeIdeaSignalTier.AVOID->"AVOID: Mandatory risk gates failed or score is too low."
                 else->"BALANCED: Execution confirmation and hard risk gates passed; estimated net Target 1 reward/risk is ≥2R."
             }
             val reasons=listOf(
