@@ -193,7 +193,7 @@ internal fun evaluateTradeIdeaEligibility(
     }
     val keyMissing = listOf(!executionTrend, confirmation != true, !idea.entryTriggered, idea.score < 55, volumeOk == false).count { it }
     val developing = !hardFailed && !hardUnknown && stopNotHit && fresh && netRewardOk == true &&
-        idea.score >= 55 && keyMissing in 1..2 && !favorableExtension
+        idea.score >= 55 && keyMissing in 0..2 && !favorableExtension
     val tier = when {
         state == TradeIdeaEligibilityState.READY -> TradeIdeaSignalTier.READY
         state == TradeIdeaEligibilityState.AVOID || hardFailed || !stopNotHit || !fresh -> TradeIdeaSignalTier.AVOID
