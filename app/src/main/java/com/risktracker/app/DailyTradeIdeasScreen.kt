@@ -660,6 +660,8 @@ internal object BinanceMarketScanner {
         val rawMoverWatch = marketSnapshot.tickers
             .mapNotNull { buildMarketMoverWatchIdea(it, MarketMicrostructure(null, null, null, null)) }
             .sortedByDescending { it.score }
+        val results = rawMoverWatch.toMutableList()
+        if (results.isNotEmpty()) withContext(Dispatchers.Main.immediate) { onPartialResults(results.toList()) }
         report("Fast discovery complete: ${allowed} active markets · ${rawMoverWatch.size} WATCH movers · deep confirmation queued for ${candidates.size} · loading BTC context…")
 
         // BTC trend is a broad-market risk filter; neutral conditions do not impose a directional bias.
@@ -690,8 +692,6 @@ internal object BinanceMarketScanner {
         val depthBatchSize = QUICK_SCAN_DEPTH_BATCH_SIZE
         val deepScanConcurrency = QUICK_SCAN_DEEP_SCAN_CONCURRENCY
         report("Full confirmation starting: 0/${candidates.size} pairs · BTC regime: $btcBias…")
-        val results = rawMoverWatch.toMutableList()
-        if (results.isNotEmpty()) withContext(Dispatchers.Main.immediate) { onPartialResults(results.toList()) }
         var marketsWithPlans = 0
         var marketsWithoutPlans = 0
         var blockedPlans = 0
@@ -830,7 +830,6 @@ internal object BinanceMarketScanner {
                         val category = outcome.failureCategory ?: "other"
                         failureCounts[category] = (failureCounts[category] ?: 0) + 1
                         if (failureSamples.size < 5) failureSamples.add(outcome.failure)
-                        // Keep ticker-only WATCH candidates returned with a feed failure.
                         // Raw WATCH rows were emitted from bulk tickers before candle requests;
                         // keep them even when this deeper scan fails.
                     } else if (outcome.ideas.isEmpty()) {
