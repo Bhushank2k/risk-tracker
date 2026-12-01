@@ -12,7 +12,7 @@
 ## Consolidation without feature loss
 
 The menu now groups related screens but does not collapse distinct financial workflows:
-- Binance Sync and Sync Health remain separate destinations because connection actions and diagnostic history are different tasks.
+- Sync Health diagnostics are embedded in Binance Sync; legacy route 18 redirects to route 6. Connection actions and diagnostics remain distinct sections within one destination.
 - Account Activity remains separate from trading Journal because deposits, withdrawals and transfers are not trading P&L.
 - Tax Report and Ledger Audit remain separate because tax exports and import reconciliation have different source and completeness requirements.
 - Analytics and P&L Calendar remain separate views of aggregated performance and date-level results.
