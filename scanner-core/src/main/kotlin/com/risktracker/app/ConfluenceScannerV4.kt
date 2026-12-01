@@ -102,13 +102,13 @@ import kotlin.math.min
         val age = nowMillis - last.closeTime
         val stale = age !in 0..setupAgeLimit
         val spreadUnsafe = micro.spreadBps?.let { !it.isFinite() || it !in 0.0..MAX_TRADE_SPREAD_BPS } == true
-        val depthUnsafe = listOf(micro.bidDepthUsd, micro.askDepthUsd).any { it?.let { d -> !d.isFinite() || d < MIN_BOOK_SIDE_DEPTH_USD } == true
+        val depthUnsafe = listOf(micro.bidDepthUsd, micro.askDepthUsd).any { it?.let { d -> !d.isFinite() || d < MIN_BOOK_SIDE_DEPTH_USD } == true }
         val imbalanceUnsafe = micro.bookImbalance?.let { !it.isFinite() || it !in -1.0..1.0 ||
             (isLong && it < -0.15) || (!isLong && it > 0.15) } == true
         val fundingKnownUnsafe = micro.fundingRate?.let { it.isFinite() && !isFundingDataAcceptable(side, it) } == true
         val lowLiquidity = !quoteVolume.isFinite() || quoteVolume < MIN_TRADE_QUOTE_VOLUME_USD
         val unsafe = stale || lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe || fundingKnownUnsafe
-        val score = (40 + abs(movePct) * 4.0 + if (breakoutUp || breakoutDown then 5 else 0).toInt()).coerceIn(40, 65)
+        val score = (40.0 + abs(movePct) * 4.0 + (if (breakoutUp || breakoutDown) 5.0 else 0.0)).toInt().coerceIn(40, 65)
         val tier = if (unsafe) TradeIdeaSignalTier.AVOID else if (score >= 55) TradeIdeaSignalTier.DEVELOPING else TradeIdeaSignalTier.WATCH
         val riskCodes = buildSet {
             if (stale) add(TradeIdeaRiskCode.STALE_MARKET_DATA)
@@ -128,7 +128,7 @@ import kotlin.math.min
             side, score, entry, stop, target1, target2, false, "Market Momentum Watch", warnings,
             "$horizon · momentum discovery", "Unknown", "Unknown", "Awaiting entry confirmation",
             listOf("Recent setup-candle move ${"%+.2f".format(java.util.Locale.US, movePct)}%",
-                if (breakoutUp || breakoutDown then "Price broke the recent candle range" else "Momentum threshold reached",
+                if (breakoutUp || breakoutDown) "Price broke the recent candle range" else "Momentum threshold reached",
                 "No entry confirmation; provisional levels are for watch context only"),
             riskCodes, tier
         )
@@ -156,7 +156,7 @@ import kotlin.math.min
         }
         // Only evaluate exchange candles whose close timestamps have passed.
         if (!fresh(contextCandles.last().closeTime,now,freshness[0]) || !fresh(trendCandles.last().closeTime,now,freshness[1]) ||
-            !fresh(setupCandles.last().closeTime,now,freshness[2]) || !fresh(executionCandles.last().closeTime,now,freshness[3])) return null
+            !fresh(setupCandles.last().closeTime,now,freshness[2]) || !fresh(executionCandles.last().closeTime,now,freshness[3])) return discoveryWatch
         val c4=contextCandles.map{it.close}; val c1=trendCandles.map{it.close}; val c15=setupCandles.map{it.close}; val c5=executionCandles.map{it.close}
         // Inputs are ordered by role (context, trend, setup, execution) and
         // evaluateModes supplies genuinely distinct exchange intervals per horizon.
@@ -165,11 +165,11 @@ import kotlin.math.min
         val setupLabel = when (horizon) { "Scalp" -> "5M"; "Swing" -> "1H"; else -> "15M" }
         val executionLabel = when (horizon) { "Scalp" -> "1M"; "Swing" -> "15M"; else -> "5M" }
         val horizonSupported = isTradeIdeaHorizonSupported(horizon)
-        val e420=ema(c4,20)?:return null; val e450=ema(c4,50)
+        val e420=ema(c4,20)?:return discoveryWatch; val e450=ema(c4,50)
         val e120=ema(c1,20)?:return null; val e150=ema(c1,50)?:return null
         val e1520=ema(c15,20)?:return null; val e59=ema(c5,9)?:return null; val e521=ema(c5,21)?:return null
-        val atr=atr(setupCandles)?:return null
-        val baselineAtr=atr(setupCandles.dropLast(14))?:return null
+        val atr=atr(setupCandles)?:return discoveryWatch
+        val baselineAtr=atr(setupCandles.dropLast(14))?:return discoveryWatch
         val cur=setupCandles.last(); val prev=setupCandles[setupCandles.lastIndex-1]; val exec=executionCandles.last()
         val up4=e450?.let { contextCandles.last().close>it&&e420>it } ?: false
         val dn4=e450?.let { contextCandles.last().close<it&&e420<it } ?: false
@@ -180,7 +180,7 @@ import kotlin.math.min
         val rangeMode=!up&&!down&&e450!=null&&abs(e420-e450)/contextCandles.last().close*100<=1.2&&abs(e120-e150)/trendCandles.last().close*100<=.8
         val avg=ScannerCalculationCore.averageVolume(setupCandles.map { it.volume },20,excludeLast=true) ?: 0.0
         val rv=if(avg>0)cur.volume/avg else 0.0
-        val rsi=rsi(c15)?:return null
+        val rsi=rsi(c15)?:return discoveryWatch
         val directional = ScannerCalculationCore.directionalStrength(
             trendCandles.map { it.high }, trendCandles.map { it.low }, trendCandles.map { it.close }, 14
         )
@@ -229,7 +229,7 @@ import kotlin.math.min
                 }
             }
         }
-        if(setups.isEmpty())return null
+        if(setups.isEmpty())return discoveryWatch
         // History contains both directions, so reconstruct it once per scan, not once per setup.
         val sequentialHistory = buildSequentialSignalHistory(contextCandles, trendCandles, setupCandles, executionCandles, "LONG")
         val spread=micro.spreadBps; val depth=micro.bookImbalance; val funding=micro.fundingRate
@@ -322,9 +322,14 @@ import kotlin.math.min
             // volume, swing structure and sequential context contribute to score/explanation,
             // but are no longer stacked as independent vetoes.
             val ready = hardRiskPass && entryOk && score >= 70
+            val knownUnsafe = spread?.let { !it.isFinite() || it !in 0.0..MAX_TRADE_SPREAD_BPS } == true ||
+                listOf(bidDepth, askDepth).any { it?.let { d -> !d.isFinite() || d < MIN_BOOK_SIDE_DEPTH_USD } == true } ||
+                depth?.let { !it.isFinite() || it !in -1.0..1.0 || (long && it < -0.15) || (!long && it > 0.15) } == true ||
+                (funding != null && funding.isFinite() && !fundingOk) || !geometry || !extended || !horizonSupported
             val signalTier = when {
                 ready -> TradeIdeaSignalTier.READY
-                !hardRiskPass -> TradeIdeaSignalTier.AVOID
+                knownUnsafe -> TradeIdeaSignalTier.AVOID
+                s.name == "Market Momentum Watch" -> if (score >= 55) TradeIdeaSignalTier.DEVELOPING else TradeIdeaSignalTier.WATCH
                 score >= 55 -> TradeIdeaSignalTier.DEVELOPING
                 score >= 40 -> TradeIdeaSignalTier.WATCH
                 else -> TradeIdeaSignalTier.AVOID
@@ -391,7 +396,7 @@ import kotlin.math.min
                 "$horizon · ${setupLabel} setup / ${executionLabel} execution",
                 if(up4)"Bullish" else if(dn4)"Bearish" else "Neutral",if(up1)"Bullish" else if(dn1)"Bearish" else "Neutral",
                 if(entryOk)if(long)"Bullish" else "Bearish" else "Mixed",reasons,riskCodes,signalTier)
-        }.sortedWith(compareByDescending<V2TradePlan>{it.entryTriggered}.thenByDescending{it.score}).firstOrNull()
+        }.sortedWith(compareByDescending<V2TradePlan>{it.entryTriggered}.thenByDescending{it.score}).firstOrNull() ?: discoveryWatch
     }
     private fun fresh(t:Long,n:Long,m:Long)=isTradeIdeaCandleClosed(t,n)&&n-t<=m
     private fun valid(r:List<V2Candle>):Boolean{var last=Long.MIN_VALUE;return r.all{val ok=it.high.isFinite()&&it.low.isFinite()&&it.open.isFinite()&&it.close.isFinite()&&it.volume.isFinite()&&it.high>=it.low&&it.close in it.low..it.high&&it.open in it.low..it.high&&it.close>0&&it.volume>=0&&it.closeTime>last;last=it.closeTime;ok}}
