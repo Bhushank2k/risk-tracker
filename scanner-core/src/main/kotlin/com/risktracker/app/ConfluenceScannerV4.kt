@@ -146,8 +146,9 @@ import kotlin.math.min
         btcShock: String? = null, nowMillis: Long = System.currentTimeMillis(),
         applyMarketFilters: Boolean = true): V2TradePlan? {
         if (horizon !in setOf("Intraday", "Scalp", "Swing")) return null
-        if (contextCandles.size < 50 || trendCandles.size < 50 || setupCandles.size < 45 || executionCandles.size < 30 || (applyMarketFilters && !isTradeIdeaVolumeEligible(quoteVolume))) return null
-        if (!valid(contextCandles) || !valid(trendCandles) || !valid(setupCandles) || !valid(executionCandles)) return null
+        val discoveryWatch = marketMomentumWatch(setupCandles, executionCandles, micro, quoteVolume, horizon, nowMillis)
+        if (contextCandles.size < 50 || trendCandles.size < 50 || setupCandles.size < 45 || executionCandles.size < 30 || (applyMarketFilters && !isTradeIdeaVolumeEligible(quoteVolume))) return discoveryWatch
+        if (!valid(contextCandles) || !valid(trendCandles) || !valid(setupCandles) || !valid(executionCandles)) return discoveryWatch
         val now = nowMillis
         val freshness = when (horizon) {
             "Scalp" -> longArrayOf(2 * 3600000L, 30 * 60000L, 15 * 60000L, 5 * 60000L)
