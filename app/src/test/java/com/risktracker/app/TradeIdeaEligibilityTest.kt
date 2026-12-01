@@ -168,9 +168,9 @@ class TradeIdeaEligibilityTest {
     @Test
     fun rsiMomentumIsAdvisoryAndDoesNotBlockReady() {
         val result = evaluateTradeIdeaEligibility(idea(rsi = 75.0, volumeRatio = 1.06))
-        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
-        assertTrue(result.hardGateBlocked)
-        assertTrue(result.checks.any { it.label.startsWith("Directional RSI momentum") && it.passed == false && it.hardGate })
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
+        assertFalse(result.hardGateBlocked)
+        assertTrue(result.checks.any { it.label.startsWith("Directional RSI momentum") && it.passed == false && !it.hardGate })
     }
 
     @Test
@@ -252,8 +252,9 @@ class TradeIdeaEligibilityTest {
         val result = evaluateTradeIdeaEligibility(
             idea().copy(bias1h = "Bearish", bias4h = "Bearish")
         )
-        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
-        assertTrue(result.hardGateBlocked)
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
+        assertFalse(result.hardGateBlocked)
+        assertTrue(result.checks.any { it.label.startsWith("1H trend aligned") && it.passed == false && !it.hardGate })
     }
 
     @Test
@@ -265,8 +266,9 @@ class TradeIdeaEligibilityTest {
                 bias4h = "Bullish"
             )
         )
-        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
-        assertTrue(result.checks.any { it.label.startsWith("15M trend aligned") && it.passed == false })
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
+        assertFalse(result.hardGateBlocked)
+        assertTrue(result.checks.any { it.label.startsWith("15M trend aligned") && it.passed == false && !it.hardGate })
         assertTrue(result.checks.any { it.label.startsWith("1H context aligned") && it.passed == true })
     }
     @Test
