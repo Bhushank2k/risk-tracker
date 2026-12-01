@@ -16,7 +16,7 @@ Explore is a destination in the bottom navigation. Its current groups are:
 | Group | Destinations |
 |---|---|
 | Trading & Tools | Live positions & orders; Position & leverage calculator |
-| Market Intelligence | Best Opportunities; Unified SMC Signals; Coin Explosion Radar |
+| Market Intelligence | Best Opportunities; Unified SMC Signals; Coin Explosion Radar |\n| Research | Market Activity Lab; Stored Signal Replay |
 | Performance & Reports | P&L Calendar; Crypto Tax Report |
 | Exchange & Account | Binance Sync & imports (includes Sync Health diagnostics); Account activity & statements |
 | App | Settings; About Risk Tracker |
