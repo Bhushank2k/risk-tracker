@@ -66,7 +66,7 @@ internal fun buildBestOpportunities(
         val dailySnapshotFresh = tradeIdeaSnapshotAgeMs <= tradeIdeaFreshnessLimit(idea)
         val status = when {
             !tradeIdeaSnapshotComplete || !dailySnapshotFresh -> BestOpportunityStatus.WAITING
-            eligibility.state == TradeIdeaEligibilityState.AVOID -> BestOpportunityStatus.REJECTED
+            eligibility.tier == TradeIdeaSignalTier.AVOID -> BestOpportunityStatus.REJECTED
             opposingSignal -> BestOpportunityStatus.CONFLICT
             match != null && smcFresh && eligibility.state == TradeIdeaEligibilityState.READY ->
                 BestOpportunityStatus.CONFIRMED
