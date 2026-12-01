@@ -1,8 +1,8 @@
 package com.risktracker.app
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -94,7 +94,7 @@ internal object UnifiedSMCScanManager {
                 val latestError = if (!latestRunning &&
                     (latestMessage.contains("failed", ignoreCase = true) ||
                      latestMessage.contains("incomplete", ignoreCase = true))) latestMessage else null
-                mutableState.value = current.copy(
+                val updated = current.copy(
                     core = if (coreChanged) SMCScanStateStore.loadResults(app) else current.core,
                     advanced = if (advancedChanged) AdvancedSMCSignalStore.load(app) else current.advanced,
                     coreUpdatedAt = maxOf(current.coreUpdatedAt, latestCoreAt),
@@ -106,7 +106,8 @@ internal object UnifiedSMCScanManager {
                     total = latestStatus.optInt("total"),
                     error = latestError
                 )
-                delay(1_000)
+                if (updated != current) mutableState.value = updated
+                delay(3_000)
             }
         }
 
@@ -251,8 +252,10 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
     }
 
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text("Unified SMC Signals", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -303,7 +306,9 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         Text("Confirmed means candle-pattern confirmation only. READY TO ENTER requires the separate live execution/risk checks in Trade Ideas.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        visible.forEach { row ->
+            }
+        }
+        items(visible, key = { it.id }) { row ->
             val open = expanded == row.id
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -345,16 +350,20 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
                 }
             }
         }
-        if (visible.isEmpty() && !loading) Text(
-            if (filter == "Confirmed") "No confirmed SMC patterns at the moment. Waiting for structure + retest/rejection confirmation."
-            else "No qualifying SMC signals at the moment.",
-            style = MaterialTheme.typography.bodyMedium
-        )
-        OutlinedButton(onClick = onOpenTradeIdeas, modifier = Modifier.fillMaxWidth()) {
-            Text("Open Trade Ideas for execution validation")
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (visible.isEmpty() && !loading) Text(
+                    if (filter == "Confirmed") "No confirmed SMC patterns at the moment. Waiting for structure + retest/rejection confirmation."
+                    else "No qualifying SMC signals at the moment.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedButton(onClick = onOpenTradeIdeas, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open Trade Ideas for execution validation")
+                }
+                Text("Signals are candle-derived pattern candidates, not approved entries. READY is intentionally withheld until shared live risk gates (spread, depth, volume, funding, stop validity and net R:R after costs) are verified. Gross R:R is not net R:R.",
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        Text("Signals are candle-derived pattern candidates, not approved entries. READY is intentionally withheld until shared live risk gates (spread, depth, volume, funding, stop validity and net R:R after costs) are verified. Gross R:R is not net R:R.",
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
