@@ -813,7 +813,9 @@ internal object BinanceMarketScanner {
                                 throw e
                             } catch (e: Exception) {
                                 val detail = "${ticker.symbol}: data unavailable"
-                                DeepScanOutcome(ticker.symbol, emptyList(), detail, classifyFailure(detail))
+                                // Preserve ticker-only WATCH discovery even when deeper feeds fail.
+                                val moverWatch = buildMarketMoverWatchIdea(ticker, MarketMicrostructure(null, null, null, null))
+                                DeepScanOutcome(ticker.symbol, listOfNotNull(moverWatch), detail, classifyFailure(detail))
                             }
                         }
                     }.awaitAll()
@@ -826,6 +828,11 @@ internal object BinanceMarketScanner {
                         val category = outcome.failureCategory ?: "other"
                         failureCounts[category] = (failureCounts[category] ?: 0) + 1
                         if (failureSamples.size < 5) failureSamples.add(outcome.failure)
+                        // Keep ticker-only WATCH candidates returned with a feed failure.
+                        if (outcome.ideas.isNotEmpty()) {
+                            marketsWithPlans++
+                            results.addAll(outcome.ideas)
+                        }
                     } else if (outcome.ideas.isEmpty()) {
                         marketsWithoutPlans++
                     } else {
