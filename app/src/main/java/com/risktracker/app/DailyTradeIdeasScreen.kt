@@ -657,7 +657,10 @@ internal object BinanceMarketScanner {
             marketLimit ?: QUICK_SCAN_DEEP_MARKET_LIMIT
         )
         if (candidates.isEmpty()) throw IllegalStateException("Binance returned no active USDT-M perpetual tickers.")
-        report("Fast discovery complete: ${allowed} active markets · deep confirmation queued for ${candidates.size} · loading BTC context…")
+        val rawMoverWatch = marketSnapshot.tickers
+            .mapNotNull { buildMarketMoverWatchIdea(it, MarketMicrostructure(null, null, null, null)) }
+            .sortedByDescending { it.score }
+        report("Fast discovery complete: ${allowed} active markets · ${rawMoverWatch.size} WATCH movers · deep confirmation queued for ${candidates.size} · loading BTC context…")
 
         // BTC trend is a broad-market risk filter; neutral conditions do not impose a directional bias.
         val btcH4Job = async { cachedCandles("BTCUSDT", "4h", 260) }
@@ -687,7 +690,8 @@ internal object BinanceMarketScanner {
         val depthBatchSize = QUICK_SCAN_DEPTH_BATCH_SIZE
         val deepScanConcurrency = QUICK_SCAN_DEEP_SCAN_CONCURRENCY
         report("Full confirmation starting: 0/${candidates.size} pairs · BTC regime: $btcBias…")
-        val results = mutableListOf<TradeIdea>()
+        val results = rawMoverWatch.toMutableList()
+        if (results.isNotEmpty()) withContext(Dispatchers.Main.immediate) { onPartialResults(results.toList()) }
         var marketsWithPlans = 0
         var marketsWithoutPlans = 0
         var blockedPlans = 0
@@ -813,9 +817,7 @@ internal object BinanceMarketScanner {
                                 throw e
                             } catch (e: Exception) {
                                 val detail = "${ticker.symbol}: data unavailable"
-                                // Preserve ticker-only WATCH discovery even when deeper feeds fail.
-                                val moverWatch = buildMarketMoverWatchIdea(ticker, MarketMicrostructure(null, null, null, null))
-                                DeepScanOutcome(ticker.symbol, listOfNotNull(moverWatch), detail, classifyFailure(detail))
+                                DeepScanOutcome(ticker.symbol, emptyList(), detail, classifyFailure(detail))
                             }
                         }
                     }.awaitAll()
@@ -829,16 +831,19 @@ internal object BinanceMarketScanner {
                         failureCounts[category] = (failureCounts[category] ?: 0) + 1
                         if (failureSamples.size < 5) failureSamples.add(outcome.failure)
                         // Keep ticker-only WATCH candidates returned with a feed failure.
-                        if (outcome.ideas.isNotEmpty()) {
-                            marketsWithPlans++
-                            results.addAll(outcome.ideas)
-                        }
+                        // Raw WATCH rows were emitted from bulk tickers before candle requests;
+                        // keep them even when this deeper scan fails.
                     } else if (outcome.ideas.isEmpty()) {
                         marketsWithoutPlans++
                     } else {
                         marketsWithPlans++
                         gateDiagnostics = gateDiagnostics.record(outcome.ideas)
                         blockedPlans = gateDiagnostics.blockedPlans
+                        // Replace ticker-only WATCH rows when deeper strategy analysis
+                        // returns a same-direction plan for that symbol.
+                        val detailedKeys = outcome.ideas.map { it.symbol.uppercase(Locale.US) to it.side }.toSet()
+                        results.removeAll { it.setup == "Market Mover Watch" &&
+                            (it.symbol.uppercase(Locale.US) to it.side) in detailedKeys }
                         results.addAll(outcome.ideas)
                     }
                 }
