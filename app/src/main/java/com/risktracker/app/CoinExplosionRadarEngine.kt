@@ -89,7 +89,7 @@ object CoinExplosionRadarEngine {
             !change24hPct.isFinite() || kotlin.math.abs(change24hPct) < 2.0
         ) return null
         // Known unsafe conditions remain hard exclusions, even for WATCH discovery.
-        if (context.spreadBps?.let { !it.isFinite() || it > config.maximumSpreadBps } == true) return null
+        if (context.spreadBps?.let { !it.isFinite() || it !in 0.0..config.maximumSpreadBps } == true) return null
         if (context.fundingRate?.let { !it.isFinite() || kotlin.math.abs(it) > config.maximumFundingRateAbs } == true) return null
         val direction = if (change24hPct > 0.0) ExplosionDirection.LONG else ExplosionDirection.SHORT
         val score = (25.0 + kotlin.math.abs(change24hPct) * 2.0).toInt().coerceIn(25, 60)
