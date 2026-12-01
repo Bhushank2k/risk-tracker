@@ -54,8 +54,8 @@ internal fun quickScanShortlist(tickers: List<ScanTicker>, limit: Int): List<Sca
     // Reserve deep-scan capacity for both directions so a dominant market trend
     // cannot crowd out sharp losers (or winners). This only prioritizes discovery.
     val moverQuotaPerSide = (limit * 0.4).toInt().coerceAtLeast(1)
-    val upMovers = ranked.filter { it.changePct >= QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT }.take(moverQuotaPerSide)
-    val downMovers = ranked.filter { it.changePct <= -QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT }.take(moverQuotaPerSide)
+    val upMovers = ranked.filter { it.changePct.isFinite() && it.volatilityPct.isFinite() && it.quoteVolume.isFinite() && it.quoteVolume >= MIN_TRADE_QUOTE_VOLUME_USD && it.changePct >= QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT }.take(moverQuotaPerSide)
+    val downMovers = ranked.filter { it.changePct.isFinite() && it.volatilityPct.isFinite() && it.quoteVolume.isFinite() && it.quoteVolume >= MIN_TRADE_QUOTE_VOLUME_USD && it.changePct <= -QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT }.take(moverQuotaPerSide)
     val reserved = (upMovers + downMovers).distinctBy { it.symbol }
     val reservedSymbols = reserved.map { it.symbol }.toSet()
     val selected = (reserved + ranked.filterNot { it.symbol in reservedSymbols })
