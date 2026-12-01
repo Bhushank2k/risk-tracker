@@ -16,14 +16,14 @@ Explore is a destination in the bottom navigation. Its current groups are:
 | Group | Destinations |
 |---|---|
 | Trading & Tools | Live positions & orders; Position & leverage calculator |
-| Market Intelligence | Best Opportunities; Unified SMC Signals; Coin Explosion Radar; Market Activity Lab |
+| Market Intelligence | Best Opportunities; Unified SMC Signals; Coin Explosion Radar |
 | Performance & Reports | P&L Calendar; Crypto Tax Report |
-| Exchange & Account | Binance Sync & imports; Sync health; Account activity & statements |
+| Exchange & Account | Binance Sync & imports (includes Sync Health diagnostics); Account activity & statements |
 | App | Settings; About Risk Tracker |
 
 Keep existing destination IDs stable while consolidating presentation. A navigation label or grouping change must not silently change a destination's meaning.
 
-Best Opportunities is a secondary Explore destination (route 34) that combines Daily Trade Ideas with Core/Advanced SMC confirmation, freshness, conflict and execution-validation context. It is a cross-scanner decision view, not a duplicate of the Daily Trade Ideas list. Unified SMC Signals (route 33) presents Core and Advanced SMC results from the unified scan workflow; Coin Explosion Radar (route 32) remains a separate discovery engine. These screens can link to Daily Trade Ideas (route 21) without creating another scan lifecycle. The four primary bottom-navigation destinations remain unchanged.
+Best Opportunities is a secondary Explore destination (route 34) that combines Daily Trade Ideas with Core/Advanced SMC confirmation, freshness, conflict and execution-validation context. Route 34 now opens BestOpportunitiesScreen; route 21 remains the dedicated Daily Trade Ideas workflow. It is a cross-scanner decision view, not a duplicate of the Daily Trade Ideas list. Unified SMC Signals (route 33) presents Core and Advanced SMC results from the unified scan workflow; Coin Explosion Radar (route 32) remains a separate discovery engine. These screens can link to Daily Trade Ideas (route 21) without creating another scan lifecycle. The four primary bottom-navigation destinations remain unchanged.
 
 ## Screen and data ownership
 
@@ -47,7 +47,7 @@ Best Opportunities is a secondary Explore destination (route 34) that combines D
 
 1. Overview is the compact portfolio snapshot; the Journal owns record-level trade history.
 2. Journal records remain the source for execution-level views. Calendar and analytics aggregate records; they do not create another ledger.
-3. Binance Sync owns connection and import controls. Sync Health owns operational diagnostics only; prefer presenting those diagnostics as a section within Binance Sync while preserving route 18 as a compatibility entry point until all deep links and callers are audited.
+3. Binance Sync owns connection and import controls. Sync Health diagnostics are presented inside Binance Sync. Legacy route 18 redirects to canonical route 6; it is not a second screen.
 4. Account Activity owns external cash flows. Do not silently combine transfers/deposits with trading P&L.
 5. Tax Report and Ledger Audit retain source and completeness caveats adjacent to affected figures.
 6. Core and Advanced SMC should be presented as views/filters over the unified SMC result where the shared data contract supports it. Do not run duplicate scanners merely to preserve separate screens.
