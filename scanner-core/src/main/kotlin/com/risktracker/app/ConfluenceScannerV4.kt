@@ -72,11 +72,11 @@ import kotlin.math.min
     private data class Setup(val name: String, val side: String, val level: Double, val range: Boolean, val detail: String)
 
     /** Lightweight momentum discovery path; deliberately does not require indicator or HTF agreement. */
-    private fun marketMomentumWatch(
+    internal fun marketMomentumWatch(
         setupCandles: List<V2Candle>, executionCandles: List<V2Candle>,
         micro: V2Microstructure, quoteVolume: Double, horizon: String, nowMillis: Long
     ): V2TradePlan? {
-        if (setupCandles.size < 7 || setupCandles.any { !it.close.isFinite() || it.close <= 0.0 }) return null
+        if (setupCandles.size < 7 || !valid(setupCandles)) return null
         val last = setupCandles.last()
         val prior = setupCandles[setupCandles.lastIndex - 6]
         val movePct = (last.close / prior.close - 1.0) * 100.0
@@ -352,11 +352,12 @@ import kotlin.math.min
                 
             }
             val warning=when{
-                !liquid->"BLOCK: Spread must be ≤10 bps, both 5-level book sides must each show ≥$15k depth, and directional imbalance must be acceptable."
+                !liquid && (spread == null || bidDepth == null || askDepth == null || depth == null)->"WATCH: Spread/order-book data is incomplete; it must be verified before READY."
+                !liquid->"AVOID: Known spread, depth or directional-liquidity condition is unsafe."
                 !geometry->"BLOCK: Structural stop is invalid or outside 0.35–2.5 ATR."
                 !rr->"BLOCK: Target 1 estimated net reward/risk is below 2R after costs."
                 !horizonSupported->"BLOCK: This mode is not validated. Current scanner inputs are H4/H1/M15/M5; the mode is not supported."
-                fundingUnavailable->"BLOCK: Funding data unavailable; READY requires verified funding data."
+                fundingUnavailable->"WATCH: Funding data unavailable; READY requires verified funding data."
                 !fundingOk->"BLOCK: Funding is extremely adverse to this direction."
                 !volatility->"BLOCK: ATR% is outside 0.12–3.0% or volatility expanded over 1.8× versus the prior ATR window."
                 !extended->"BLOCK: Price is extended from setup level; do not chase."
