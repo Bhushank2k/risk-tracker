@@ -120,7 +120,7 @@ import kotlin.math.min
             stale -> "AVOID: Setup candle data is stale."
             lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe -> "AVOID: Known liquidity/spread condition is unsafe."
             fundingKnownUnsafe -> "AVOID: Funding is known to be adverse for this direction."
-            micro.spreadBps == null || micro.bidDepthUsd == null || micro.askDepthUsd == null || micro.fundingRate == null ->
+            micro.spreadBps == null || micro.bidDepthUsd == null || micro.askDepthUsd == null || micro.fundingRate?.isFinite() != true ->
                 "WATCH ONLY: Mover detected; spread, depth or funding is unverified. These must pass before READY."
             else -> "WATCH ONLY: Directional momentum detected. Entry, structure and indicator confirmation are still pending."
         }
@@ -325,7 +325,7 @@ import kotlin.math.min
             val knownUnsafe = spread?.let { !it.isFinite() || it !in 0.0..MAX_TRADE_SPREAD_BPS } == true ||
                 listOf(bidDepth, askDepth).any { it?.let { d -> !d.isFinite() || d < MIN_BOOK_SIDE_DEPTH_USD } == true } ||
                 depth?.let { !it.isFinite() || it !in -1.0..1.0 || (long && it < -0.15) || (!long && it > 0.15) } == true ||
-                (funding != null && funding.isFinite() && !fundingOk) || !geometry || !extended || !horizonSupported
+                (funding != null && funding.isFinite() && !fundingOk) || !geometry || !extended || !volatility || !horizonSupported
             val signalTier = when {
                 ready -> TradeIdeaSignalTier.READY
                 knownUnsafe -> TradeIdeaSignalTier.AVOID
