@@ -173,7 +173,7 @@ internal fun evaluateTradeIdeaEligibility(
     val reason: String
     when {
         !validSide -> { state = TradeIdeaEligibilityState.AVOID; reason = "Invalid trade direction." }
-        hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory risk, liquidity, funding, momentum or strategy-confirmation gate failed." }
+        hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory safety, liquidity, funding or validated-plan gate failed." }
         !stopNotHit -> { state = TradeIdeaEligibilityState.AVOID; reason = "Live price has reached or crossed the stop." }
         !fresh -> { state = TradeIdeaEligibilityState.AVOID; reason = "Market snapshot has expired." }
         hardUnknown -> { state = TradeIdeaEligibilityState.WAIT; reason = "A mandatory market-data or strategy-validation value is unavailable; refresh data before considering entry." }
