@@ -49,6 +49,39 @@ class ScannerCoreTest {
     }
 
 
+    @Test fun confluenceMomentumDiscoveryCreatesWatchWithoutIndicatorConfluence() {
+        val now = 1_800_000_000_000L
+        val candles = (0..6).map { i ->
+            val close = 100.0 + i * (2.5 / 6.0)
+            val open = if (i == 0) 100.0 else 100.0 + (i - 1) * (2.5 / 6.0)
+            V2Candle(close * 1.001, close * 0.999, close, 100.0, now - (6 - i) * 15 * 60_000L, open)
+        }
+        val watch = ConfluenceScannerV4.marketMomentumWatch(
+            candles, emptyList(), V2Microstructure(null, null, null, null),
+            8_000_000.0, "Intraday", now + 10_000L
+        )!!
+        assertEquals("LONG", watch.side)
+        assertEquals("Market Momentum Watch", watch.setup)
+        assertFalse(watch.entryTriggered)
+        assertEquals(TradeIdeaSignalTier.WATCH, watch.signalTier)
+        assertTrue(watch.warning.contains("WATCH ONLY"))
+    }
+
+    @Test fun confluenceMomentumDiscoveryKeepsKnownUnsafeConditionsAvoid() {
+        val now = 1_800_000_000_000L
+        val candles = (0..6).map { i ->
+            val close = 100.0 + i * (3.0 / 6.0)
+            val open = if (i == 0) 100.0 else 100.0 + (i - 1) * (3.0 / 6.0)
+            V2Candle(close * 1.001, close * 0.999, close, 100.0, now - (6 - i) * 15 * 60_000L, open)
+        }
+        val watch = ConfluenceScannerV4.marketMomentumWatch(
+            candles, emptyList(), V2Microstructure(25.0, 0.1, null, null),
+            8_000_000.0, "Intraday", now + 10_000L
+        )!!
+        assertEquals(TradeIdeaSignalTier.AVOID, watch.signalTier)
+        assertTrue(watch.warning.contains("AVOID"))
+    }
+
     @Test fun balancedReadyScoreFloorIsSeventy() {
         assertTrue(isConfluenceReady(true, true, true, true, true, true, true, true, true, 70))
         assertFalse(isConfluenceReady(true, true, true, true, true, true, true, true, true, 69))
