@@ -166,7 +166,7 @@ class TradeIdeaEligibilityTest {
     }
 
     @Test
-    fun unsupportedRsiMomentumBlocksReadyEvenWhenOtherGatesPass() {
+    fun rsiMomentumIsAdvisoryAndDoesNotBlockReady() {
         val result = evaluateTradeIdeaEligibility(idea(rsi = 75.0, volumeRatio = 1.06))
         assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
         assertTrue(result.hardGateBlocked)
@@ -248,7 +248,7 @@ class TradeIdeaEligibilityTest {
     }
 
     @Test
-    fun trendFollowingStillRequiresHigherTimeframeAlignment() {
+    fun trendAlignmentIsAdvisoryForDiscoveryAndEntryApproval() {
         val result = evaluateTradeIdeaEligibility(
             idea().copy(bias1h = "Bearish", bias4h = "Bearish")
         )
