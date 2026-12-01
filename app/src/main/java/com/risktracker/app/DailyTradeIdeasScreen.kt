@@ -795,10 +795,10 @@ internal object BinanceMarketScanner {
                                     .values.map { sameDirection ->
                                         val corePlan = sameDirection.firstOrNull { it.setup !in setOf(
                                             "Trend Pullback", "Range Reversal", "Volatility Breakout",
-                                            "Futures Squeeze", "Relative Strength / SMT", "Session Liquidity Raid"
+                                            "Futures Squeeze", "Relative Strength / SMT", "Session Liquidity Raid", "Market Mover Watch"
                                         ) }
-                                        val best = sameDirection.firstOrNull { it.entryTriggered } ?: corePlan ?: sameDirection.maxBy { it.score }
-                                        val strategyNames = sameDirection.map { it.setup }.distinct()
+                                        val best = sameDirection.firstOrNull { it.entryTriggered } ?: corePlan ?: sameDirection.firstOrNull { it.setup != "Market Mover Watch" } ?: sameDirection.maxBy { it.score }
+                                        val strategyNames = sameDirection.map { it.setup }.filterNot { it == "Market Mover Watch" }.distinct().ifEmpty { listOf("Market Mover Watch") }
                                         best.copy(
                                             setup = strategyNames.joinToString(" + "),
                                             score = sameDirection.maxOf { it.score },
