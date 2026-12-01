@@ -185,18 +185,21 @@ object CoinExplosionRadarEngine {
             risk += "24h quote volume below liquidity floor or invalid"
         }
         val spread = context.spreadBps
-        if (spread == null || !spread.isFinite()) risk += "Spread data unavailable or invalid"
+        if (spread == null || !spread.isFinite()) risk += "Spread data unavailable; trade-readiness unverified"
         else if (spread < 0.0 || spread > config.maximumSpreadBps) risk += "Spread exceeds safety limit"
         val funding = context.fundingRate
-        if (funding == null || !funding.isFinite()) risk += "Funding data unavailable or invalid"
+        if (funding == null || !funding.isFinite()) risk += "Funding data unavailable; trade-readiness unverified"
         else if (abs(funding) >= config.maximumFundingRateAbs) risk += "Extreme funding: crowded positioning risk"
         if (atrPct != null && atrPct > 8.0) risk += "Extreme 1h ATR: volatility risk"
         if (last.quoteVolume <= 0.0 || context.quoteVolume24h <= 0.0) risk += "No reliable traded volume"
         val fundingExtreme = funding != null && (!funding.isFinite() || abs(funding) >= config.maximumFundingRateAbs)
         val hardReject = !context.quoteVolume24h.isFinite() || context.quoteVolume24h < config.minimumQuoteVolumeUsd ||
-            spread == null || !spread.isFinite() || spread < 0.0 || spread > config.maximumSpreadBps ||
+            (spread != null && (!spread.isFinite() || spread < 0.0 || spread > config.maximumSpreadBps)) ||
             fundingExtreme || last.close <= 0.0 || last.quoteVolume <= 0.0
         val breakout = last.close > high || last.close < low
+        val isMoverCandidate = (context.symbolChange24hPct?.takeIf { it.isFinite() }?.let { abs(it) >= 2.0 } == true) ||
+            abs(sixBarChangePct) >= 1.2 || breakout
+        if (!hardReject && score < config.watchScore && !isMoverCandidate) return null
         val stage = when {
             hardReject -> ExplosionStage.REJECTED
             breakout && relativeVolume >= 1.2 && score >= config.ignitionScore -> ExplosionStage.CONFIRMED
