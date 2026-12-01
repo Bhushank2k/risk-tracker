@@ -44,12 +44,22 @@ internal fun quickScanMarketPriority(
  * Selects the strongest markets for expensive candle analysis. BTC is always retained
  * as the benchmark when present, without exceeding the requested cap.
  */
+internal const val QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT = 3.0
+
 internal fun quickScanShortlist(tickers: List<ScanTicker>, limit: Int): List<ScanTicker> {
     if (tickers.isEmpty() || limit <= 0) return emptyList()
     val ranked = tickers.sortedByDescending {
         quickScanMarketPriority(it.volatilityPct, it.changePct, it.quoteVolume)
     }
-    val selected = ranked.take(limit).toMutableList()
+    // Reserve deep-scan capacity for both directions so a dominant market trend
+    // cannot crowd out sharp losers (or winners). This only prioritizes discovery.
+    val moverQuotaPerSide = (limit * 0.4).toInt().coerceAtLeast(1)
+    val upMovers = ranked.filter { it.changePct >= QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT }.take(moverQuotaPerSide)
+    val downMovers = ranked.filter { it.changePct <= -QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT }.take(moverQuotaPerSide)
+    val reserved = (upMovers + downMovers).distinctBy { it.symbol }
+    val reservedSymbols = reserved.map { it.symbol }.toSet()
+    val selected = (reserved + ranked.filterNot { it.symbol in reservedSymbols })
+        .distinctBy { it.symbol }.take(limit).toMutableList()
     val btc = ranked.firstOrNull { it.symbol == "BTCUSDT" }
     if (btc != null && selected.none { it.symbol == "BTCUSDT" }) {
         if (selected.size >= limit) selected.removeAt(selected.lastIndex)
