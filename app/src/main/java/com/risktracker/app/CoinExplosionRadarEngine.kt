@@ -74,6 +74,46 @@ data class ExplosionReplayStats(
 )
 
 object CoinExplosionRadarEngine {
+    /** Lightweight ticker-only discovery. It can never produce a confirmed or executable signal. */
+    fun marketMoverWatch(
+        symbol: String,
+        lastPrice: Double,
+        quoteVolume24h: Double,
+        change24hPct: Double,
+        context: ExplosionMarketContext,
+        config: ExplosionConfig = ExplosionConfig()
+    ): ExplosionSignal? {
+        if (!symbol.matches(Regex("[A-Z0-9]{5,20}")) ||
+            !lastPrice.isFinite() || lastPrice <= 0.0 ||
+            !quoteVolume24h.isFinite() || quoteVolume24h < config.minimumQuoteVolumeUsd ||
+            !change24hPct.isFinite() || kotlin.math.abs(change24hPct) < 2.0
+        ) return null
+        // Known unsafe conditions remain hard exclusions, even for WATCH discovery.
+        if (context.spreadBps?.let { !it.isFinite() || it > config.maximumSpreadBps } == true) return null
+        if (context.fundingRate?.let { !it.isFinite() || kotlin.math.abs(it) > config.maximumFundingRateAbs } == true) return null
+        val direction = if (change24hPct > 0.0) ExplosionDirection.LONG else ExplosionDirection.SHORT
+        val score = (25.0 + kotlin.math.abs(change24hPct) * 2.0).toInt().coerceIn(25, 60)
+        val flags = buildList {
+            if (context.spreadBps == null) add("Spread not verified")
+            if (context.fundingRate == null) add("Funding not verified")
+            if (context.openInterestChangePct == null) add("Open interest not verified")
+        }
+        return ExplosionSignal(
+            symbol = symbol, score = score, stage = ExplosionStage.WATCH, direction = direction,
+            lastPrice = lastPrice, triggerPrice = null, invalidationPrice = null, atr = null,
+            quoteVolume24h = quoteVolume24h, spreadBps = context.spreadBps,
+            fundingRate = context.fundingRate, openInterestChangePct = context.openInterestChangePct,
+            breakdown = ExplosionBreakdown(0, 0, 0, 0, 0, 0),
+            riskFlags = flags,
+            reasons = listOf(
+                "24h market move " + "%+.2f".format(java.util.Locale.US, change24hPct) + "% surfaced by bulk ticker discovery",
+                "Ticker-only WATCH candidate; candle structure and breakout confirmation have not been checked",
+                "Not an entry signal; verify live liquidity, spread, funding, stop geometry and reward/risk before trading"
+            ),
+            candleCloseTime = 0L
+        )
+    }
+
     fun analyze(
         symbol: String,
         candles: List<MarketCandle>,
