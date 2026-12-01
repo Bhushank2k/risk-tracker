@@ -324,7 +324,7 @@ import kotlin.math.min
                 "BTC regime "+(if (btcRegimeKnown) btcBias else "Unknown")+(if(btcRegimeAgainst)" (headwind, not veto)" else " (context only)"),
                 if (btcShockKnown) "BTC 15M impulse "+btcShock+(if(btcShockAgainst)" against setup (risk warning, not veto)" else " (context warning)") else "No fresh BTC 15M impulse warning",
                 "Risk plan: structural stop + 0.2 ATR; Target 1 is sized for ≥2R net after estimated costs, with Target 2 at least 1R farther.")
-            V2TradePlan(s.side,score,entry,stop,if(geometry)t1 else 0.0,if(geometry)t2 else 0.0,ready,s.name,warning,
+            V2TradePlan(s.side,score,entry,stop,if(geometry)t1 else 0.0,if(geometry)t2 else 0.0,entryOk,s.name,warning,
                 "$horizon · ${setupLabel} setup / ${executionLabel} execution",
                 if(up4)"Bullish" else if(dn4)"Bearish" else "Neutral",if(up1)"Bullish" else if(dn1)"Bearish" else "Neutral",
                 if(entryOk)if(long)"Bullish" else "Bearish" else "Mixed",reasons,riskCodes,signalTier)
