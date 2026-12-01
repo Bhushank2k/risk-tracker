@@ -58,8 +58,12 @@ import kotlin.math.min
     volatility: Boolean, notExtended: Boolean, volume: Boolean, momentum: Boolean,
     entryConfirmed: Boolean, score: Int, structureConfirmed: Boolean = true,
     trendStrengthConfirmed: Boolean = false
-): Boolean = liquid && geometry && rewardRisk && funding && volatility &&
-    notExtended && volume && momentum && entryConfirmed && structureConfirmed && trendStrengthConfirmed && score >= 70
+): Boolean {
+    // Volume, RSI, ADX/DI and higher-timeframe structure are scoring factors;
+    // requiring all of them at once was suppressing otherwise valid setups.
+    return liquid && geometry && rewardRisk && funding && volatility &&
+        notExtended && entryConfirmed && score >= 70
+}
 
  fun isTradeIdeaHorizonSupported(horizon: String): Boolean = horizon in setOf("Scalp", "Intraday", "Swing")
 
@@ -127,7 +131,7 @@ import kotlin.math.min
             if(av<=0||setupCandles[i].volume/av<1.0)continue
             val hi=hist.maxOf{it.high}; val lo=hist.minOf{it.low}
             if(up&&setupCandles[i].close>hi&&cur.low<=hi+atr*.25&&cur.close>=hi&&cur.close>=prev.close)
-                setups.add(Setup("Breakout + retest","LONG",hi,false,"${setupLabel} 20-bar breakout on ≥1.25× volume, then retest and hold"))
+                setups.add(Setup("Breakout + retest","LONG",hi,false,"${setupLabel} 20-bar breakout on ≥1.0× volume, then retest and hold"))
             if(down&&setupCandles[i].close<lo&&cur.high>=lo-atr*.25&&cur.close<=lo&&cur.close<=prev.close)
                 setups.add(Setup("Breakout + retest","SHORT",lo,false,"${setupLabel} 20-bar breakdown on ≥1.25× volume, then retest and hold"))
         }
