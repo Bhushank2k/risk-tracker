@@ -137,7 +137,7 @@ internal fun evaluateTradeIdeaEligibility(
         TradeIdeaEligibilityCheck("$contextLabel context aligned ($contextBias)", contextAligned, !isCountertrendReversal),
         TradeIdeaEligibilityCheck("$executionLabel execution trend aligned (${idea.bias5m})", executionTrend, false),
         TradeIdeaEligibilityCheck("RSI in preferred entry band ($rsiText)", rsiOk, false),
-        TradeIdeaEligibilityCheck("Directional RSI momentum confirmed", momentumConfirmed, true),
+        TradeIdeaEligibilityCheck("Directional RSI momentum confirmed (supporting)", momentumConfirmed, false),
         TradeIdeaEligibilityCheck("Relative volume at least ${"%.1f".format(java.util.Locale.US, volumeThreshold)}× ($volumeText, supporting)", volumeOk, false),
         TradeIdeaEligibilityCheck("Live spread at or below 10 bps ($spreadText)", spreadOk, true),
         TradeIdeaEligibilityCheck("Both 5-level order-book depth sides sufficient ($bidDepthText / $askDepthText)", bothDepthSides, true),
