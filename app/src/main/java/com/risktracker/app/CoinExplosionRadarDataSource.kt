@@ -44,7 +44,9 @@ object CoinExplosionRadarDataSource {
             val symbol = o.optString("symbol")
             val qv = o.optString("quoteVolume").toDoubleOrNull()
             val change = o.optString("priceChangePercent").toDoubleOrNull()
-            if (symbol in universe && qv != null && change != null && qv.isFinite() && change.isFinite()) symbol to (qv to change) else null
+            val last = o.optString("lastPrice").toDoubleOrNull()
+            if (symbol in universe && qv != null && change != null && last != null &&
+                qv.isFinite() && change.isFinite() && last.isFinite()) symbol to Triple(qv, change, last) else null
         }.toMap()
         val premium = JSONArray(get("/fapi/v1/premiumIndex"))
         val funding = (0 until premium.length()).mapNotNull { i ->
@@ -62,16 +64,38 @@ object CoinExplosionRadarDataSource {
             } else null
         }.toMap()
         val btcChange = tickerMap["BTCUSDT"]?.second
-        val semaphore = Semaphore(8)
+        val ranked = universe.mapNotNull { symbol -> tickerMap[symbol]?.let { symbol to it } }
+        val liquidRanked = ranked.filter { it.second.first >= config.minimumQuoteVolumeUsd }
+        // All contracts are discovered from bulk tickers; only high-priority markets
+        // consume the expensive per-symbol candle requests.
+        val deepSymbols = (
+            liquidRanked.sortedByDescending { it.second.first }.take(80) +
+            liquidRanked.filter { it.second.second >= 2.0 }.sortedByDescending { it.second.second }.take(25) +
+            liquidRanked.filter { it.second.second <= -2.0 }.sortedBy { it.second.second }.take(25) +
+            liquidRanked.filter { it.first == "BTCUSDT" }
+        ).distinctBy { it.first }.map { it.first }
+        val oiEligible = liquidRanked.sortedByDescending { it.second.first }.take(20).map { it.first }.toSet()
+        val tickerWatches = ranked.mapNotNull { (symbol, values) ->
+            val context = ExplosionMarketContext(
+                quoteVolume24h = values.first, spreadBps = spreads[symbol],
+                fundingRate = funding[symbol], btcChange24hPct = btcChange,
+                openInterestChangePct = null, openInterestAvailable = false,
+                symbolChange24hPct = values.second
+            )
+            CoinExplosionRadarEngine.marketMoverWatch(
+                symbol, values.third, values.first, values.second, context, config
+            )
+        }
+        val semaphore = Semaphore(4)
         val failures = java.util.Collections.synchronizedList(mutableListOf<String>())
         val signals = coroutineScope {
-            universe.map { symbol ->
+            deepSymbols.map { symbol ->
                 async {
                     semaphore.withPermit {
                         try {
                             val rows = candles(symbol)
                             val qv = tickerMap[symbol]?.first ?: 0.0
-                            val oiChange = if (qv >= 10_000_000.0) {
+                            val oiChange = if (symbol in oiEligible) {
                                 try { openInterestChange(symbol) }
                                 catch (cancel: CancellationException) { throw cancel }
                                 catch (_: Exception) { null }
@@ -89,7 +113,9 @@ object CoinExplosionRadarDataSource {
                 }
             }.awaitAll().filterNotNull()
         }
-        ExplosionScanResult(signals.sortedWith(compareByDescending<ExplosionSignal> { it.score }.thenByDescending { it.quoteVolume24h }),
+        val detailedSymbols = signals.map { it.symbol }.toSet()
+        val combined = signals + tickerWatches.filterNot { it.symbol in detailedSymbols }
+        ExplosionScanResult(combined.sortedWith(compareByDescending<ExplosionSignal> { it.score }.thenByDescending { it.quoteVolume24h }),
             universe.size, failures.toList(), System.currentTimeMillis())
     }
 
