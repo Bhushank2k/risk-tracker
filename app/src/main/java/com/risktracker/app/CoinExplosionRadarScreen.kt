@@ -46,7 +46,7 @@ fun CoinExplosionRadarScreen() {
         }
     }
 
-    val visible = result?.signals.orEmpty().filter { showRejected || (it.stage != ExplosionStage.REJECTED && it.score >= config.watchScore) }.sortedByDescending { it.score }
+    val visible = result?.signals.orEmpty().filter { showRejected || (it.stage != ExplosionStage.REJECTED && (it.stage == ExplosionStage.WATCH || it.score >= config.watchScore)) }.sortedByDescending { it.score }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -59,7 +59,7 @@ fun CoinExplosionRadarScreen() {
             Card {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Universe & risk controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("All active USDT perpetual contracts are enumerated. Thin or wide-spread markets remain visible as rejected results when enabled; they are never promoted as trade candidates.",
+                    Text("All active USDT perpetual contracts are enumerated. Low-liquidity and known excessive-spread markets are rejected. Missing spread/funding data is flagged as unverified, not used to hide a market mover.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Minimum 24h quote volume: ${"%.1f".format(config.minimumQuoteVolumeUsd / 1_000_000.0)}M USDT")
                     Slider(value = (config.minimumQuoteVolumeUsd / 1_000_000.0).toFloat(), onValueChange = { config = config.copy(minimumQuoteVolumeUsd = it.toDouble() * 1_000_000.0) }, valueRange = 1f..20f)
@@ -87,7 +87,7 @@ fun CoinExplosionRadarScreen() {
                 }
             }
         }
-        if (visible.isEmpty() && result != null) item { Text("No safe candidates reached ${config.watchScore}/100. Try a lower research-ranking threshold; liquidity, spread and funding safety filters remain enforced.") }
+        if (visible.isEmpty() && result != null) item { Text("No movers found in the scan. WATCH candidates can appear on 24h moves ≥2%, recent 6h moves ≥1.2%, or range breaks, even below the score threshold.") }
         items(visible, key = { it.symbol }) { signal ->
             Card(Modifier.fillMaxWidth().clickable { selected = signal; replay = null }) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
