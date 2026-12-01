@@ -223,6 +223,11 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
             }
         }
     }
+    // Compatibility routes converge on their canonical owner screens.
+    // Route 18 was a second entry to Binance Sync; route 34 is Best Opportunities.
+    LaunchedEffect(tab) {
+        if (tab == 18) tab = 6
+    }
     LaunchedEffect(tab) {
         val credentialsAvailable = BinanceCredentialStore(context).read() != null
         if (credentialsAvailable) BinanceDailyWorker.schedule(context)
@@ -471,7 +476,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 29 -> ExploreScreen(menuGroups, onNavigate = { tab = it })
                 32 -> CoinExplosionRadarScreen()
                 33 -> UnifiedSMCSignalsScreen(onOpenTradeIdeas = { tab = 21 })
-                34 -> TradeIdeasHubScreen(onOpenSmc = { tab = 33 })
+                34 -> BestOpportunitiesScreen(onOpenTradeIdeas = { tab = 21 }, onOpenSmc = { tab = 33 })
                 35 -> MarketActivityLabScreen()
                 36 -> TradingIntelligenceScreen(entries, trades, importedPnl, store.maxDailyLoss)
                 37 -> DailyTargetRiskScreen(entries, trades, exchangeFills)
