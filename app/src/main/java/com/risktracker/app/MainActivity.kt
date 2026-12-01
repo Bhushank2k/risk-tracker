@@ -282,7 +282,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 29 -> "Explore"
                 32 -> "Coin Explosion Radar"
                 33 -> "Unified SMC Signals"
-                34 -> "Trade Ideas"
+                34 -> "Best Opportunities"
                 35 -> "Market Activity Lab"
                 36 -> "Forecasts & Market Regime"
                 37 -> "Daily Target & Risk"
