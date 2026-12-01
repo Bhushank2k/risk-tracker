@@ -44,6 +44,30 @@ class CoinExplosionRadarEngineTest {
         assertEquals(ExplosionDirection.LONG, candidate.direction)
     }
 
+    @Test fun tickerMoverDiscoveryIsWatchOnlyAndKeepsHardRiskExclusions() {
+        val valid = CoinExplosionRadarEngine.marketMoverWatch(
+            "TESTUSDT", 105.0, 20_000_000.0, 6.5, context
+        )!!
+        assertEquals(ExplosionStage.WATCH, valid.stage)
+        assertEquals(ExplosionDirection.LONG, valid.direction)
+        assertNull(valid.triggerPrice)
+        assertNull(valid.invalidationPrice)
+
+        val falling = CoinExplosionRadarEngine.marketMoverWatch(
+            "TESTUSDT", 95.0, 20_000_000.0, -7.0, context
+        )!!
+        assertEquals(ExplosionDirection.SHORT, falling.direction)
+        assertNull(CoinExplosionRadarEngine.marketMoverWatch(
+            "TESTUSDT", 105.0, 100_000.0, 6.5, context
+        ))
+        assertNull(CoinExplosionRadarEngine.marketMoverWatch(
+            "TESTUSDT", 105.0, 20_000_000.0, 6.5, context.copy(spreadBps = 80.0)
+        ))
+        assertNull(CoinExplosionRadarEngine.marketMoverWatch(
+            "TESTUSDT", 105.0, 20_000_000.0, 6.5, context.copy(fundingRate = 0.001)
+        ))
+    }
+
     @Test fun computesBoundedScoreAndRiskLevels() {
         val signal = CoinExplosionRadarEngine.analyze("TESTUSDT", candles(), context)!!
         assertTrue(signal.score in 0..100)
