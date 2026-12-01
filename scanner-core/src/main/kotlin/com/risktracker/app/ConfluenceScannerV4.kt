@@ -128,7 +128,7 @@ import kotlin.math.min
             setups.add(Setup("Trend pullback","SHORT",e1520,false,"${setupLabel} EMA20 rejection after quiet pullback volume and renewed participation"))
         for(i in (setupCandles.lastIndex-4).coerceAtLeast(20) until setupCandles.lastIndex){
             val hist=setupCandles.subList(i-20,i); val av=hist.map{it.volume}.average()
-            if(av<=0||setupCandles[i].volume/av<1.0)continue
+            if(av<=0||setupCandles[i].volume/av<0.8)continue
             val hi=hist.maxOf{it.high}; val lo=hist.minOf{it.low}
             if(up&&setupCandles[i].close>hi&&cur.low<=hi+atr*.25&&cur.close>=hi&&cur.close>=prev.close)
                 setups.add(Setup("Breakout + retest","LONG",hi,false,"${setupLabel} 20-bar breakout on ≥1.0× volume, then retest and hold"))
