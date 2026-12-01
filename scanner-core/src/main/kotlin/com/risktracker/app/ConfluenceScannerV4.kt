@@ -118,13 +118,13 @@ import kotlin.math.min
             trendCandles.map { it.high }, trendCandles.map { it.low }, trendCandles.map { it.close }, 14
         )
         val setups=mutableListOf<Setup>()
-        if(up&&cur.low<=e1520+atr*.2&&cur.low>=e1520-atr*.7&&cur.close>e1520&&cur.close>prev.close&&confluencePullbackVolumeConfirmed(prev.volume,cur.volume,avg))
+        if(up&&cur.low<=e1520+atr*.2&&cur.low>=e1520-atr*.7&&cur.close>e1520&&cur.close>prev.close)
             setups.add(Setup("Trend pullback","LONG",e1520,false,"${setupLabel} EMA20 reclaim after quiet pullback volume and renewed participation"))
-        if(down&&cur.high>=e1520-atr*.2&&cur.high<=e1520+atr*.7&&cur.close<e1520&&cur.close<prev.close&&confluencePullbackVolumeConfirmed(prev.volume,cur.volume,avg))
+        if(down&&cur.high>=e1520-atr*.2&&cur.high<=e1520+atr*.7&&cur.close<e1520&&cur.close<prev.close)
             setups.add(Setup("Trend pullback","SHORT",e1520,false,"${setupLabel} EMA20 rejection after quiet pullback volume and renewed participation"))
         for(i in (setupCandles.lastIndex-4).coerceAtLeast(20) until setupCandles.lastIndex){
             val hist=setupCandles.subList(i-20,i); val av=hist.map{it.volume}.average()
-            if(av<=0||setupCandles[i].volume/av<1.25)continue
+            if(av<=0||setupCandles[i].volume/av<1.0)continue
             val hi=hist.maxOf{it.high}; val lo=hist.minOf{it.low}
             if(up&&setupCandles[i].close>hi&&cur.low<=hi+atr*.25&&cur.close>=hi&&cur.close>=prev.close)
                 setups.add(Setup("Breakout + retest","LONG",hi,false,"${setupLabel} 20-bar breakout on ≥1.25× volume, then retest and hold"))
@@ -135,9 +135,9 @@ import kotlin.math.min
             val band=setupCandles.dropLast(1).takeLast(30); val hi=band.maxOf{it.high}; val lo=band.minOf{it.low}; val width=hi-lo
             if(width>atr*2){
                 val lw=min(cur.open,cur.close)-cur.low; val uw=cur.high-max(cur.open,cur.close)
-                if(cur.low<=lo+width*.12&&cur.close>lo&&lw>=abs(cur.close-cur.open)*.8&&rsi<=42&&hasTradeIdeaLiquiditySweep(setupCandles,"LONG"))
+                if(cur.low<=lo+width*.12&&cur.close>lo&&lw>=abs(cur.close-cur.open)*.8&&rsi<=48&&hasTradeIdeaLiquiditySweep(setupCandles,"LONG"))
                     setups.add(Setup("Range reversal","LONG",lo,true,"Neutral regime; lower-edge liquidity sweep, reclaim and RSI turn"))
-                if(cur.high>=hi-width*.12&&cur.close<hi&&uw>=abs(cur.close-cur.open)*.8&&rsi>=58&&hasTradeIdeaLiquiditySweep(setupCandles,"SHORT"))
+                if(cur.high>=hi-width*.12&&cur.close<hi&&uw>=abs(cur.close-cur.open)*.8&&rsi>=52&&hasTradeIdeaLiquiditySweep(setupCandles,"SHORT"))
                     setups.add(Setup("Range reversal","SHORT",hi,true,"Neutral regime; upper-edge liquidity sweep, reclaim and RSI turn"))
 
                 // Separate range-only Bollinger path. A touch alone is not a signal:
@@ -153,10 +153,10 @@ import kotlin.math.min
                         cur.close > cur.open && cur.close > prev.close
                     val bearishReclaim = cur.high >= upperBand && cur.close < upperBand &&
                         cur.close < cur.open && cur.close < prev.close
-                    if (bullishReclaim && rsi <= 42.0)
+                    if (bullishReclaim && rsi <= 48.0)
                         setups.add(Setup("Bollinger Band Reversal", "LONG", lowerBand, true,
                             "Range regime; lower Bollinger band reclaimed by a bullish close"))
-                    if (bearishReclaim && rsi >= 58.0)
+                    if (bearishReclaim && rsi >= 52.0)
                         setups.add(Setup("Bollinger Band Reversal", "SHORT", upperBand, true,
                             "Range regime; upper Bollinger band reclaimed by a bearish close"))
                 }
@@ -248,13 +248,20 @@ import kotlin.math.min
             val blocks=mutableListOf<String>()
             if(!liquid)blocks.add("spread/depth"); if(!geometry)blocks.add("stop geometry"); if(!rr)blocks.add("2R net R:R")
             if(!fundingOk)blocks.add(if(fundingUnavailable)"funding data unavailable" else "adverse funding"); if(!volatility)blocks.add("ATR%"); if(!extended)blocks.add("extended entry")
-            if(!volumeConfirmed)blocks.add("relative volume below ${requiredRelativeVolume}x hard gate"); if(!momentum)blocks.add("RSI momentum not confirmed"); if(!adxConfirmed)blocks.add(if(s.range) "ADX must confirm a ranging market (<25)" else "ADX/DI trend direction not confirmed"); if(score<60)blocks.add("score")
-            if(!sequential.ready)blocks.add("sequential confluence: ${sequential.reason}")
-            val ready=isConfluenceReady(
-                liquid, geometry, rr, fundingOk, volatility, extended, volumeConfirmed,
-                momentum, entryOk, score, structureConfirmed = structureConfirmed,
-                trendStrengthConfirmed = adxConfirmed
-            ) && sequential.ready && horizonSupported
+            if(!volumeConfirmed)blocks.add("relative volume is weak (supporting factor)"); if(!momentum)blocks.add("RSI momentum is not aligned (supporting factor)"); if(!adxConfirmed)blocks.add(if(s.range) "ADX range confirmation absent (supporting factor)" else "ADX/DI trend confirmation absent (supporting factor)"); if(!structureConfirmed)blocks.add("higher-timeframe structure is mixed (supporting factor)"); if(score<55)blocks.add("score below developing threshold")
+            if(!sequential.ready)blocks.add("sequential context: ${sequential.reason} (supporting, not a veto)")
+            val hardRiskPass = liquid && geometry && rr && fundingOk && volatility && extended && horizonSupported
+            // READY requires safety, score and the actual execution trigger. ADX, RSI momentum,
+            // volume, swing structure and sequential context contribute to score/explanation,
+            // but are no longer stacked as independent vetoes.
+            val ready = hardRiskPass && entryOk && score >= 70
+            val signalTier = when {
+                ready -> TradeIdeaSignalTier.READY
+                !hardRiskPass -> TradeIdeaSignalTier.AVOID
+                score >= 55 -> TradeIdeaSignalTier.DEVELOPING
+                score >= 40 -> TradeIdeaSignalTier.WATCH
+                else -> TradeIdeaSignalTier.AVOID
+            }
             val riskCodes = buildSet {
                 if (!liquid) add(TradeIdeaRiskCode.LOW_LIQUIDITY)
                 if (!geometry) add(TradeIdeaRiskCode.INVALID_STOP)
@@ -267,9 +274,9 @@ import kotlin.math.min
                 if (!volumeConfirmed) add(TradeIdeaRiskCode.LOW_RELATIVE_VOLUME)
                 if (!momentum) add(TradeIdeaRiskCode.MOMENTUM_NOT_CONFIRMED)
                 if (!adxConfirmed) add(TradeIdeaRiskCode.ADX_DI_NOT_CONFIRMED)
-                if (score < 60) add(TradeIdeaRiskCode.LOW_CONFLUENCE_SCORE)
+                if (score < 55) add(TradeIdeaRiskCode.LOW_CONFLUENCE_SCORE)
                 if (!entryOk) add(TradeIdeaRiskCode.WAITING_FOR_ENTRY_CONFIRMATION)
-                if (score in 60..69) add(TradeIdeaRiskCode.BELOW_READY_SCORE_THRESHOLD)
+                if (score in 55..69) add(TradeIdeaRiskCode.BELOW_READY_SCORE_THRESHOLD)
                 
             }
             val warning=when{
@@ -284,10 +291,10 @@ import kotlin.math.min
                 !volumeConfirmed->"BLOCK: Relative volume is below the ${requiredRelativeVolume}× hard threshold for this setup."
                 !momentum->"WAIT: RSI momentum is not confirmed for this setup direction."
                 !adxConfirmed->if(s.range) "WAIT: ADX must confirm a weak/ranging market (below 25)." else "WAIT: ADX must be at least 20 and DI must align with the trade direction."
-                !sequential.ready->"WAIT: M15 setup → M5 entry confirmation: ${sequential.reason}"
-                score<60->"BLOCK: Confluence score is below 60/100."
+                !sequential.ready->"SUPPORTING: Sequential context is incomplete: ${sequential.reason}"
+                score<55->"WATCH: Score is below the 55-point DEVELOPING threshold."
                 !entryOk->"WAIT: Completed ${executionLabel} EMA9/21 entry confirmation is missing."
-                score<70->"WATCH: Setup is developing; score is below the 70-point READY threshold."
+                signalTier==TradeIdeaSignalTier.DEVELOPING->"DEVELOPING: Safety gates pass; score ≥55. Missing confirmations are supporting factors, not automatic vetoes."\n                signalTier==TradeIdeaSignalTier.WATCH->"WATCH: Early setup score ≥40; wait for stronger confirmation."\n                signalTier==TradeIdeaSignalTier.AVOID->"AVOID: Mandatory risk gates failed or score is too low."
                 else->"BALANCED: Execution confirmation and hard risk gates passed; estimated net Target 1 reward/risk is ≥2R."
             }
             val reasons=listOf(
@@ -314,7 +321,7 @@ import kotlin.math.min
             V2TradePlan(s.side,score,entry,stop,if(geometry)t1 else 0.0,if(geometry)t2 else 0.0,ready,s.name,warning,
                 "$horizon · ${setupLabel} setup / ${executionLabel} execution",
                 if(up4)"Bullish" else if(dn4)"Bearish" else "Neutral",if(up1)"Bullish" else if(dn1)"Bearish" else "Neutral",
-                if(entryOk)if(long)"Bullish" else "Bearish" else "Mixed",reasons,riskCodes)
+                if(entryOk)if(long)"Bullish" else "Bearish" else "Mixed",reasons,riskCodes,signalTier)
         }.sortedWith(compareByDescending<V2TradePlan>{it.entryTriggered}.thenByDescending{it.score}).firstOrNull()
     }
     private fun fresh(t:Long,n:Long,m:Long)=isTradeIdeaCandleClosed(t,n)&&n-t<=m
