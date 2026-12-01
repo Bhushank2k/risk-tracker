@@ -331,8 +331,7 @@ import kotlin.math.min
                 knownUnsafe -> TradeIdeaSignalTier.AVOID
                 s.name == "Market Momentum Watch" -> if (score >= 55) TradeIdeaSignalTier.DEVELOPING else TradeIdeaSignalTier.WATCH
                 score >= 55 -> TradeIdeaSignalTier.DEVELOPING
-                score >= 40 -> TradeIdeaSignalTier.WATCH
-                else -> TradeIdeaSignalTier.AVOID
+                else -> TradeIdeaSignalTier.WATCH
             }
             val riskCodes = buildSet {
                 if (!liquid) add(TradeIdeaRiskCode.LOW_LIQUIDITY)
