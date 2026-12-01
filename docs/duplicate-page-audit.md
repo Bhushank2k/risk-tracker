@@ -17,7 +17,13 @@
 | Tax Report + Ledger/Import Audit | Tax exports and source reconciliation have different completeness and provenance requirements. | **Keep separate.** Preserve warnings, source lineage and export semantics. |
 | Market Activity Lab | Research/replay capability is distinct from live account sync and trade journaling; no dedicated Explore route was identified in the reviewed navigation. | **Do not delete.** Complete a call-site, embedding, test and product-entry audit before deciding whether it is hidden or obsolete. |
 
-## Safe changes applied in navigation cleanup\n\n- Binance Sync already embeds `BinanceSyncHealthSection`; legacy route 18 now redirects to route 6 rather than exposing a second entry point to the same screen.\n- Route 34 now opens the existing `BestOpportunitiesScreen` instead of rendering the same `TradeIdeasHubScreen` as route 21. Best Opportunities is added to the Market Intelligence Explore group.\n- No scanner engine, worker, store, route ID, persisted record or risk rule is deleted. Legacy route IDs remain compatible.\n\n## Safe changes in this PR
+## Safe changes applied in navigation cleanup
+
+- Binance Sync already embeds `BinanceSyncHealthSection`; legacy route 18 now redirects to route 6 rather than exposing a second entry point to the same screen.
+- Route 34 now opens the existing `BestOpportunitiesScreen` instead of rendering the same `TradeIdeasHubScreen` as route 21. Best Opportunities is added to the Market Intelligence Explore group.
+- No scanner engine, worker, store, route ID, persisted record or risk rule is deleted. Legacy route IDs remain compatible.
+
+## Safe changes in this PR
 
 - Document the verified screen ownership and overlap boundaries.
 - Record Best Opportunities as a distinct cross-scanner view under Market Intelligence.
