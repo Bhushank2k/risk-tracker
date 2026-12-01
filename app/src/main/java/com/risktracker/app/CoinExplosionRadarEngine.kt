@@ -148,7 +148,16 @@ object CoinExplosionRadarEngine {
                 else -> 0
             }
         } ?: 0
-        val relativeStrength = max(relativeStrengthPoints, moverPoints)
+        // Add short-term directional movement as a discovery signal even when 24h context is missing.
+        val sixBarChangePct = if (rows.size >= 7) (last.close / rows[rows.size - 7].close - 1.0) * 100.0 else 0.0
+        val shortTermMomentumPoints = when {
+            abs(sixBarChangePct) >= 6.0 -> 16
+            abs(sixBarChangePct) >= 4.0 -> 12
+            abs(sixBarChangePct) >= 2.5 -> 8
+            abs(sixBarChangePct) >= 1.2 -> 4
+            else -> 0
+        }
+        val relativeStrength = max(max(relativeStrengthPoints, moverPoints), shortTermMomentumPoints)
         val oi = context.openInterestChangePct
         val oiPoints = if (!context.openInterestAvailable || oi == null) 0 else when {
             oi >= 5.0 -> 15
@@ -165,6 +174,7 @@ object CoinExplosionRadarEngine {
         val direction = when {
             context.symbolChange24hPct != null && context.symbolChange24hPct.isFinite() &&
                 abs(context.symbolChange24hPct) >= 1.0 -> if (context.symbolChange24hPct >= 0.0) ExplosionDirection.LONG else ExplosionDirection.SHORT
+            abs(sixBarChangePct) >= 1.2 -> if (sixBarChangePct >= 0.0) ExplosionDirection.LONG else ExplosionDirection.SHORT
             flowLong -> ExplosionDirection.LONG
             flowShort -> ExplosionDirection.SHORT
             longPressure -> ExplosionDirection.LONG
@@ -203,6 +213,7 @@ object CoinExplosionRadarEngine {
             if (context.openInterestAvailable && oi != null) add("Open interest change %.2f%%".format(oi))
             if (relativeStrengthPoints > 0) add("Relative strength vs BTC over recent candles")
             context.symbolChange24hPct?.takeIf { it.isFinite() && abs(it) >= 1.0 }?.let { add("24h mover: %+.2f%%".format(it)) }
+            if (abs(sixBarChangePct) >= 1.2) add("Recent 6h momentum: %+.2f%%".format(sixBarChangePct))
             if (breakout) add("Latest completed candle closed beyond the prior range")
         }
         return ExplosionSignal(symbol, score, stage, direction, last.close, trigger, invalidation, atr,
