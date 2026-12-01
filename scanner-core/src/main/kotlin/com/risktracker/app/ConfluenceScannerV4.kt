@@ -70,6 +70,69 @@ import kotlin.math.min
 /** Unified Confluence V4: trend pullback, breakout/retest and range reversal share one risk engine. */
  object ConfluenceScannerV4 {
     private data class Setup(val name: String, val side: String, val level: Double, val range: Boolean, val detail: String)
+
+    /** Lightweight momentum discovery path; deliberately does not require indicator or HTF agreement. */
+    private fun marketMomentumWatch(
+        setupCandles: List<V2Candle>, executionCandles: List<V2Candle>,
+        micro: V2Microstructure, quoteVolume: Double, horizon: String, nowMillis: Long
+    ): V2TradePlan? {
+        if (setupCandles.size < 7 || setupCandles.any { !it.close.isFinite() || it.close <= 0.0 }) return null
+        val last = setupCandles.last()
+        val prior = setupCandles[setupCandles.lastIndex - 6]
+        val movePct = (last.close / prior.close - 1.0) * 100.0
+        val priorRange = setupCandles.dropLast(1).takeLast(20)
+        val breakoutUp = priorRange.size >= 10 && last.close > priorRange.maxOf { it.high }
+        val breakoutDown = priorRange.size >= 10 && last.close < priorRange.minOf { it.low }
+        val threshold = when (horizon) { "Scalp" -> 1.5; "Swing" -> 3.0; else -> 2.0 }
+        if (abs(movePct) < threshold && !breakoutUp && !breakoutDown) return null
+        val side = when {
+            breakoutUp -> "LONG"
+            breakoutDown -> "SHORT"
+            movePct > 0.0 -> "LONG"
+            else -> "SHORT"
+        }
+        val isLong = side == "LONG"
+        val entry = executionCandles.lastOrNull()?.close?.takeIf { it.isFinite() && it > 0.0 } ?: last.close
+        val riskPct = (abs(movePct) * 0.25).coerceIn(0.5, 2.0)
+        val riskDistance = entry * riskPct / 100.0
+        val stop = if (isLong) entry - riskDistance else entry + riskDistance
+        val target1 = if (isLong) entry + riskDistance * 2.5 else entry - riskDistance * 2.5
+        val target2 = if (isLong) entry + riskDistance * 3.5 else entry - riskDistance * 3.5
+        val setupAgeLimit = when (horizon) { "Scalp" -> 15 * 60_000L; "Swing" -> 2 * 60 * 60_000L; else -> 30 * 60_000L }
+        val age = nowMillis - last.closeTime
+        val stale = age !in 0..setupAgeLimit
+        val spreadUnsafe = micro.spreadBps?.let { !it.isFinite() || it !in 0.0..MAX_TRADE_SPREAD_BPS } == true
+        val depthUnsafe = listOf(micro.bidDepthUsd, micro.askDepthUsd).any { it?.let { d -> !d.isFinite() || d < MIN_BOOK_SIDE_DEPTH_USD } == true
+        val imbalanceUnsafe = micro.bookImbalance?.let { !it.isFinite() || it !in -1.0..1.0 ||
+            (isLong && it < -0.15) || (!isLong && it > 0.15) } == true
+        val fundingKnownUnsafe = micro.fundingRate?.let { it.isFinite() && !isFundingDataAcceptable(side, it) } == true
+        val lowLiquidity = !quoteVolume.isFinite() || quoteVolume < MIN_TRADE_QUOTE_VOLUME_USD
+        val unsafe = stale || lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe || fundingKnownUnsafe
+        val score = (40 + abs(movePct) * 4.0 + if (breakoutUp || breakoutDown then 5 else 0).toInt()).coerceIn(40, 65)
+        val tier = if (unsafe) TradeIdeaSignalTier.AVOID else if (score >= 55) TradeIdeaSignalTier.DEVELOPING else TradeIdeaSignalTier.WATCH
+        val riskCodes = buildSet {
+            if (stale) add(TradeIdeaRiskCode.STALE_MARKET_DATA)
+            if (lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe) add(TradeIdeaRiskCode.LOW_LIQUIDITY)
+            if (fundingKnownUnsafe) add(TradeIdeaRiskCode.ADVERSE_FUNDING)
+            if (!unsafe) add(TradeIdeaRiskCode.WAITING_FOR_ENTRY_CONFIRMATION)
+        }
+        val warnings = when {
+            stale -> "AVOID: Setup candle data is stale."
+            lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe -> "AVOID: Known liquidity/spread condition is unsafe."
+            fundingKnownUnsafe -> "AVOID: Funding is known to be adverse for this direction."
+            micro.spreadBps == null || micro.bidDepthUsd == null || micro.askDepthUsd == null || micro.fundingRate == null ->
+                "WATCH ONLY: Mover detected; spread, depth or funding is unverified. These must pass before READY."
+            else -> "WATCH ONLY: Directional momentum detected. Entry, structure and indicator confirmation are still pending."
+        }
+        return V2TradePlan(
+            side, score, entry, stop, target1, target2, false, "Market Momentum Watch", warnings,
+            "$horizon · momentum discovery", "Unknown", "Unknown", "Awaiting entry confirmation",
+            listOf("Recent setup-candle move ${"%+.2f".format(java.util.Locale.US, movePct)}%",
+                if (breakoutUp || breakoutDown then "Price broke the recent candle range" else "Momentum threshold reached",
+                "No entry confirmation; provisional levels are for watch context only"),
+            riskCodes, tier
+        )
+    }
     /**
      * Scores one horizon at the end of the supplied candle lists.
      * [contextCandles] = higher-timeframe context, [trendCandles] = directional filter, [setupCandles] = setup
