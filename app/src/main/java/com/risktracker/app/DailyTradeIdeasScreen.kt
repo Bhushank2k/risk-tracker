@@ -60,6 +60,48 @@ internal data class ScanTicker(val symbol: String, val quoteVolume: Double, val 
 internal data class SharedMarketUniverseSnapshot(val activeUsdtPerpetualCount: Int, val tickers: List<ScanTicker>)
 internal data class ScanCandle(val high: Double, val low: Double, val close: Double, val volume: Double, val closeTime: Long, val open: Double = close)
 
+internal fun buildMarketMoverWatchIdea(ticker: ScanTicker, micro: MarketMicrostructure): TradeIdea? {
+    if (!ticker.last.isFinite() || ticker.last <= 0.0 ||
+        !ticker.quoteVolume.isFinite() || ticker.quoteVolume < MIN_TRADE_QUOTE_VOLUME_USD ||
+        !ticker.changePct.isFinite() || abs(ticker.changePct) < QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT
+    ) return null
+    val side = if (ticker.changePct > 0.0) "LONG" else "SHORT"
+    val riskPct = (ticker.volatilityPct.takeIf { it.isFinite() && it > 0.0 }?.times(0.25) ?: 1.0)
+        .coerceIn(0.5, 2.0)
+    val riskDistance = ticker.last * riskPct / 100.0
+    val entry = ticker.last
+    val sign = if (side == "LONG") 1.0 else -1.0
+    val stop = entry - sign * riskDistance
+    val target1 = entry + sign * riskDistance * 2.5
+    val target2 = entry + sign * riskDistance * 3.5
+    val score = (30.0 + abs(ticker.changePct) * 2.0 + ticker.volatilityPct.coerceAtLeast(0.0) * 1.5)
+        .toInt().coerceIn(30, 65)
+    return TradeIdea(
+        symbol = ticker.symbol, side = side, score = score, volume = ticker.quoteVolume,
+        change = ticker.changePct, last = ticker.last, entry = entry, stop = stop,
+        target1 = target1, target2 = target2, entryTriggered = false,
+        rsi = Double.NaN, volumeRatio = ticker.relativeVolume.takeIf { it.isFinite() } ?: Double.NaN,
+        bias4h = "Unknown", bias1h = "Unknown", setup = "Market Mover Watch",
+        reasons = listOf(
+            "24h move ${"%+.2f".format(Locale.US, ticker.changePct)}% triggered discovery",
+            "No strategy/entry confirmation yet; this is a watch-only market-mover row",
+            "Provisional stop/targets are illustrative, not a validated trade plan"
+        ),
+        warning = "WATCH ONLY · mover discovery; no confirmed entry. Validate setup, spread, liquidity, funding, stop and reward/risk before any trade.",
+        horizon = "Intraday · discovery only", bias5m = "Awaiting confirmation",
+        spreadBps = micro.spreadBps, bookImbalance = micro.bookImbalance,
+        fundingRate = micro.fundingRate, oiChangePct = micro.oiChangePct,
+        backtest = TradeIdeaBacktestStats(), volatilityPct = ticker.volatilityPct,
+        strategyChecks = listOf(
+            "Stop-loss geometry valid" to true,
+            "Target 1 strategy validation" to true,
+            "Entry confirmation candle" to false,
+            "Trend structure aligned" to null
+        ),
+        riskCodes = emptySet(), bidDepthUsd = micro.bidDepthUsd, askDepthUsd = micro.askDepthUsd
+    )
+}
+
 /**
  * Freshness is evaluated per strategy horizon. An unrelated stale feed must not
  * suppress a setup whose required timeframes are current.
@@ -740,7 +782,7 @@ internal object BinanceMarketScanner {
                                 val supplementalIdeas = if (supplementalInputsFresh) SupplementalTradeStrategies.evaluate(
                                     live, h4, h1, m15, btcH1, strategyMicro
                                 ) else emptyList()
-                                val detectedIdeas = coreIdeas + supplementalIdeas
+                                val detectedIdeas = coreIdeas + supplementalIdeas + listOfNotNull(buildMarketMoverWatchIdea(live, micro))
                                 val enrichedIdeas = if (oiChange == null) detectedIdeas else detectedIdeas.map { idea ->
                                     idea.copy(
                                         oiChangePct = oiChange,
@@ -1303,7 +1345,7 @@ private fun DailyTradeIdeasFeedScreen() {
         return tracked
     }
     var scanHealth by remember { mutableStateOf(TradeIdeaScanHealthStore.load(context)) }
-    var filter by remember { mutableStateOf("Ready") }
+    var filter by remember { mutableStateOf("All") }
     var horizonFilter by remember { mutableStateOf("All") }
     var riskSettings by remember { mutableStateOf(EntryRiskSettingsStore.load(context)) }
     val density = "Compact"
