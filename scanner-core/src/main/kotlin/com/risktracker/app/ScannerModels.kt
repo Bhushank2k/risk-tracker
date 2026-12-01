@@ -14,6 +14,8 @@ import kotlin.math.abs
     val askDepthUsd: Double? = null
 )
 
+ enum class TradeIdeaSignalTier { READY, DEVELOPING, WATCH, AVOID }
+
  enum class TradeIdeaRiskCode(val blocksEntry: Boolean) {
     LOW_LIQUIDITY(true),
     INVALID_STOP(true),
@@ -23,15 +25,15 @@ import kotlin.math.abs
     UNSUPPORTED_TIMEFRAME(true),
     VOLATILITY_OUT_OF_RANGE(true),
     EXTENDED_ENTRY(true),
-    LOW_RELATIVE_VOLUME(true),
-    MOMENTUM_NOT_CONFIRMED(true),
-    ADX_DI_NOT_CONFIRMED(true),
-    LOW_CONFLUENCE_SCORE(true),
+    LOW_RELATIVE_VOLUME(false),
+    MOMENTUM_NOT_CONFIRMED(false),
+    ADX_DI_NOT_CONFIRMED(false),
+    LOW_CONFLUENCE_SCORE(false),
     STALE_MARKET_DATA(true),
     WAITING_FOR_ENTRY_CONFIRMATION(false),
     BELOW_READY_SCORE_THRESHOLD(false),
     COSTS_NOT_INCLUDED(false),
-    STRUCTURE_NOT_CONFIRMED(true),
+    STRUCTURE_NOT_CONFIRMED(false),
     LEGACY_BLOCKING_WARNING(true)
 }
 
@@ -77,7 +79,13 @@ import kotlin.math.abs
     val bias1h: String,
     val bias5m: String,
     val reasons: List<String>,
-    val riskCodes: Set<TradeIdeaRiskCode> = emptySet()
+    val riskCodes: Set<TradeIdeaRiskCode> = emptySet(),
+    val signalTier: TradeIdeaSignalTier = when {
+        entryTriggered && score >= 70 && riskCodes.none { it.blocksEntry } -> TradeIdeaSignalTier.READY
+        score >= 55 && riskCodes.none { it.blocksEntry } -> TradeIdeaSignalTier.DEVELOPING
+        score >= 40 && riskCodes.none { it.blocksEntry } -> TradeIdeaSignalTier.WATCH
+        else -> TradeIdeaSignalTier.AVOID
+    }
 )
 
 /**
