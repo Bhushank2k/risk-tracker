@@ -853,7 +853,7 @@ internal object BinanceMarketScanner {
                     withContext(Dispatchers.Main.immediate) { onPartialResults(snapshot) }
                 }
                 report(
-                    "Scanned ${completedPairs}/${candidates.size} pairs · ${results.size} setups · ${blockedPlans} blocked · " +
+                    "Scanned ${completedPairs}/${candidates.size} pairs · ${results.size} candidate rows · ${blockedPlans} strategy gates blocked · " +
                         "${marketsWithoutPlans} no setup · ${marketDataFailures} data errors" +
                         (if (marketDataFailures > 0) " (${failureSummary()})" else "") +
                         " · gates: ${gateDiagnostics.topGateSummary()}…"
@@ -876,7 +876,7 @@ internal object BinanceMarketScanner {
             )
         }
         report(
-            "Scan complete · ${results.size} plans · ${gateDiagnostics.blockedPlans} blocked · ${marketsWithoutPlans} no setup · " +
+            "Scan complete · ${results.size} candidate rows (including WATCH movers) · ${gateDiagnostics.blockedPlans} strategy gates blocked · ${marketsWithoutPlans} no setup · " +
                 "${marketDataFailures} data errors" +
                 (if (marketDataFailures > 0) " (${failureSummary()})" else "") +
                 (if (failureSamples.isNotEmpty()) " · examples: ${failureSamples.take(2).joinToString(" | ")}" else "") +
