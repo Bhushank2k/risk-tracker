@@ -133,8 +133,8 @@ internal fun evaluateTradeIdeaEligibility(
     val blockingRiskCode = idea.riskCodes.any { it.blocksEntry }
 
     val checks = listOf(
-        TradeIdeaEligibilityCheck("$trendLabel trend aligned ($trendBias)", trendAligned, !isCountertrendReversal),
-        TradeIdeaEligibilityCheck("$contextLabel context aligned ($contextBias)", contextAligned, !isCountertrendReversal),
+        TradeIdeaEligibilityCheck("$trendLabel trend aligned ($trendBias)", trendAligned, false),
+        TradeIdeaEligibilityCheck("$contextLabel context aligned ($contextBias)", contextAligned, false),
         TradeIdeaEligibilityCheck("$executionLabel execution trend aligned (${idea.bias5m})", executionTrend, false),
         TradeIdeaEligibilityCheck("RSI in preferred entry band ($rsiText)", rsiOk, false),
         TradeIdeaEligibilityCheck("Directional RSI momentum confirmed (supporting)", momentumConfirmed, false),
@@ -147,7 +147,7 @@ internal fun evaluateTradeIdeaEligibility(
         TradeIdeaEligibilityCheck("Stop-loss geometry valid", geometry && strategyStop == true, true),
         TradeIdeaEligibilityCheck("Market snapshot fresh", fresh, true),
         TradeIdeaEligibilityCheck("Live price has not invalidated the stop", stopNotHit, true),
-        TradeIdeaEligibilityCheck("Trend structure aligned", strategyStructure, !isCountertrendReversal),
+        TradeIdeaEligibilityCheck("Trend structure aligned", strategyStructure, false),
         TradeIdeaEligibilityCheck("Entry confirmation candle", confirmation, false),
         TradeIdeaEligibilityCheck("Entry trigger confirmed", idea.entryTriggered, false),
         TradeIdeaEligibilityCheck("Existing READY score threshold", idea.score >= TradeIdeasV2.MIN_SCORE, false),
@@ -173,7 +173,7 @@ internal fun evaluateTradeIdeaEligibility(
     val reason: String
     when {
         !validSide -> { state = TradeIdeaEligibilityState.AVOID; reason = "Invalid trade direction." }
-        hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory risk, liquidity, funding, momentum or strategy-confirmation gate failed." }
+        hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory safety, liquidity, funding or validated-plan gate failed." }
         !stopNotHit -> { state = TradeIdeaEligibilityState.AVOID; reason = "Live price has reached or crossed the stop." }
         !fresh -> { state = TradeIdeaEligibilityState.AVOID; reason = "Market snapshot has expired." }
         hardUnknown -> { state = TradeIdeaEligibilityState.WAIT; reason = "A mandatory market-data or strategy-validation value is unavailable; refresh data before considering entry." }
@@ -193,12 +193,21 @@ internal fun evaluateTradeIdeaEligibility(
     }
     val keyMissing = listOf(!executionTrend, confirmation != true, !idea.entryTriggered, idea.score < 55, volumeOk == false).count { it }
     val developing = !hardFailed && !hardUnknown && stopNotHit && fresh && netRewardOk == true &&
-        idea.score >= 55 && keyMissing in 0..2 && !favorableExtension
+        idea.score >= 55 && keyMissing in 1..2 && !favorableExtension
+    // Candidate discovery is deliberately more permissive than entry approval.
+    // Only confirmed safety/market-invalidating conditions remove a candidate;
+    // trend, structure, volume, RR/target validation, and missing confirmations
+    // keep it visible as WATCH/DEVELOPING while still blocking READY.
+    val knownUnsafe = !validSide || !geometry || strategyStop == false || !stopNotHit || !fresh ||
+        spreadOk == false || bothDepthSides == false || directionalDepthOk == false ||
+        fundingOk == false || blockingRiskCode
+    val moverCandidate = abs(idea.change) >= QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT ||
+        idea.volatilityPct >= 3.0
     val tier = when {
         state == TradeIdeaEligibilityState.READY -> TradeIdeaSignalTier.READY
-        state == TradeIdeaEligibilityState.AVOID || hardFailed || !stopNotHit || !fresh -> TradeIdeaSignalTier.AVOID
+        knownUnsafe -> TradeIdeaSignalTier.AVOID
         developing -> TradeIdeaSignalTier.DEVELOPING
-        idea.score >= 40 && !hardFailed && stopNotHit && fresh -> TradeIdeaSignalTier.WATCH
+        idea.score >= 30 || moverCandidate -> TradeIdeaSignalTier.WATCH
         else -> TradeIdeaSignalTier.AVOID
     }
     val tierReason = when (tier) {
