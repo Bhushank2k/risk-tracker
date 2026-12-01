@@ -1409,7 +1409,7 @@ private fun DailyTradeIdeasFeedScreen() {
                 }.toMap()
             }
             if (latest.isNotEmpty()) livePrices = livePrices + latest
-            delay(2_000)
+            delay(5_000)
         }
     }
     val liveIdeas = ideas.map { idea ->
