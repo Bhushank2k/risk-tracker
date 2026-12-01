@@ -5,25 +5,33 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ConfluenceReadinessGateTest {
-    private fun readiness(structure: Boolean) = isConfluenceReady(
+    private fun readiness(
+        structure: Boolean = true, momentum: Boolean = true, adx: Boolean = true,
+        volume: Boolean = true, entry: Boolean = true, score: Int = 85
+    ) = isConfluenceReady(
         liquid = true, geometry = true, rewardRisk = true, funding = true,
-        volatility = true, notExtended = true, volume = true, momentum = true,
-        entryConfirmed = true, score = 85, structureConfirmed = structure, trendStrengthConfirmed = true
+        volatility = true, notExtended = true, volume = volume, momentum = momentum,
+        entryConfirmed = entry, score = score, structureConfirmed = structure, trendStrengthConfirmed = adx
     )
 
-    @Test fun unconfirmedStructureCannotBecomeReady() {
-        assertFalse(readiness(structure = false))
+    @Test fun supportiveConfirmationsAreNotStackedVetoes() {
+        assertTrue(readiness(structure = false, momentum = false, adx = false, volume = false))
     }
 
-    @Test fun confirmedStructureCanBecomeReadyWhenMomentumAndTrendStrengthPass() {
-        assertTrue(readiness(structure = true))
+    @Test fun entryTriggerStillRequiredForReady() {
+        assertFalse(readiness(entry = false))
     }
 
-    @Test fun missingMomentumCannotBecomeReady() {
-        assertFalse(isConfluenceReady(true,true,true,true,true,true,true,false,true,90,true,true))
+    @Test fun scoreThresholdStillRequiredForReady() {
+        assertFalse(readiness(score = 69))
     }
 
-    @Test fun missingStrategySpecificAdxConfirmationCannotBecomeReady() {
-        assertFalse(isConfluenceReady(true,true,true,true,true,true,true,true,true,90,true,false))
+    @Test fun mandatoryRiskGatesStillBlockReady() {
+        assertFalse(isConfluenceReady(false,true,true,true,true,true,true,true,true,90,true,true))
+        assertFalse(isConfluenceReady(true,false,true,true,true,true,true,true,true,90,true,true))
+        assertFalse(isConfluenceReady(true,true,false,true,true,true,true,true,true,90,true,true))
+        assertFalse(isConfluenceReady(true,true,true,false,true,true,true,true,true,90,true,true))
+        assertFalse(isConfluenceReady(true,true,true,true,false,true,true,true,true,90,true,true))
+        assertFalse(isConfluenceReady(true,true,true,true,true,false,true,true,true,90,true,true))
     }
 }
