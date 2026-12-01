@@ -4,14 +4,14 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-enum class ExplosionStage { BUILDING, IGNITION, CONFIRMED, REJECTED }
+enum class ExplosionStage { WATCH, BUILDING, IGNITION, CONFIRMED, REJECTED }
 enum class ExplosionDirection { LONG, SHORT, NEUTRAL }
 
 data class ExplosionConfig(
     val minimumQuoteVolumeUsd: Double = 2_000_000.0,
     val maximumSpreadBps: Double = 30.0,
     val maximumFundingRateAbs: Double = 0.0008,
-    val watchScore: Int = 55,
+    val watchScore: Int = 35,
     val ignitionScore: Int = 70,
     val lookbackBars: Int = 24,
     val volumeLookbackBars: Int = 20,
@@ -148,7 +148,16 @@ object CoinExplosionRadarEngine {
                 else -> 0
             }
         } ?: 0
-        val relativeStrength = max(relativeStrengthPoints, moverPoints)
+        // Add short-term directional movement as a discovery signal even when 24h context is missing.
+        val sixBarChangePct = if (rows.size >= 7) (last.close / rows[rows.size - 7].close - 1.0) * 100.0 else 0.0
+        val shortTermMomentumPoints = when {
+            abs(sixBarChangePct) >= 6.0 -> 16
+            abs(sixBarChangePct) >= 4.0 -> 12
+            abs(sixBarChangePct) >= 2.5 -> 8
+            abs(sixBarChangePct) >= 1.2 -> 4
+            else -> 0
+        }
+        val relativeStrength = max(max(relativeStrengthPoints, moverPoints), shortTermMomentumPoints)
         val oi = context.openInterestChangePct
         val oiPoints = if (!context.openInterestAvailable || oi == null) 0 else when {
             oi >= 5.0 -> 15
@@ -165,6 +174,7 @@ object CoinExplosionRadarEngine {
         val direction = when {
             context.symbolChange24hPct != null && context.symbolChange24hPct.isFinite() &&
                 abs(context.symbolChange24hPct) >= 1.0 -> if (context.symbolChange24hPct >= 0.0) ExplosionDirection.LONG else ExplosionDirection.SHORT
+            abs(sixBarChangePct) >= 1.2 -> if (sixBarChangePct >= 0.0) ExplosionDirection.LONG else ExplosionDirection.SHORT
             flowLong -> ExplosionDirection.LONG
             flowShort -> ExplosionDirection.SHORT
             longPressure -> ExplosionDirection.LONG
@@ -175,24 +185,27 @@ object CoinExplosionRadarEngine {
             risk += "24h quote volume below liquidity floor or invalid"
         }
         val spread = context.spreadBps
-        if (spread == null || !spread.isFinite()) risk += "Spread data unavailable or invalid"
+        if (spread == null || !spread.isFinite()) risk += "Spread data unavailable; trade-readiness unverified"
         else if (spread < 0.0 || spread > config.maximumSpreadBps) risk += "Spread exceeds safety limit"
         val funding = context.fundingRate
-        if (funding == null || !funding.isFinite()) risk += "Funding data unavailable or invalid"
+        if (funding == null || !funding.isFinite()) risk += "Funding data unavailable; trade-readiness unverified"
         else if (abs(funding) >= config.maximumFundingRateAbs) risk += "Extreme funding: crowded positioning risk"
         if (atrPct != null && atrPct > 8.0) risk += "Extreme 1h ATR: volatility risk"
         if (last.quoteVolume <= 0.0 || context.quoteVolume24h <= 0.0) risk += "No reliable traded volume"
         val fundingExtreme = funding != null && (!funding.isFinite() || abs(funding) >= config.maximumFundingRateAbs)
         val hardReject = !context.quoteVolume24h.isFinite() || context.quoteVolume24h < config.minimumQuoteVolumeUsd ||
-            spread == null || !spread.isFinite() || spread < 0.0 || spread > config.maximumSpreadBps ||
+            (spread != null && (!spread.isFinite() || spread < 0.0 || spread > config.maximumSpreadBps)) ||
             fundingExtreme || last.close <= 0.0 || last.quoteVolume <= 0.0
         val breakout = last.close > high || last.close < low
+        val isMoverCandidate = (context.symbolChange24hPct?.takeIf { it.isFinite() }?.let { abs(it) >= 2.0 } == true) ||
+            abs(sixBarChangePct) >= 1.2 || breakout
+        if (!hardReject && score < config.watchScore && !isMoverCandidate) return null
         val stage = when {
             hardReject -> ExplosionStage.REJECTED
             breakout && relativeVolume >= 1.2 && score >= config.ignitionScore -> ExplosionStage.CONFIRMED
             score >= config.ignitionScore -> ExplosionStage.IGNITION
             score >= config.watchScore -> ExplosionStage.BUILDING
-            else -> ExplosionStage.BUILDING
+            else -> ExplosionStage.WATCH
         }
         val invalidation = if (direction == ExplosionDirection.LONG) low - (atr ?: 0.0) * 0.25 else high + (atr ?: 0.0) * 0.25
         val trigger = if (direction == ExplosionDirection.LONG) high else low
@@ -203,6 +216,7 @@ object CoinExplosionRadarEngine {
             if (context.openInterestAvailable && oi != null) add("Open interest change %.2f%%".format(oi))
             if (relativeStrengthPoints > 0) add("Relative strength vs BTC over recent candles")
             context.symbolChange24hPct?.takeIf { it.isFinite() && abs(it) >= 1.0 }?.let { add("24h mover: %+.2f%%".format(it)) }
+            if (abs(sixBarChangePct) >= 1.2) add("Recent 6h momentum: %+.2f%%".format(sixBarChangePct))
             if (breakout) add("Latest completed candle closed beyond the prior range")
         }
         return ExplosionSignal(symbol, score, stage, direction, last.close, trigger, invalidation, atr,

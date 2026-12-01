@@ -31,12 +31,12 @@ class CoinExplosionRadarEngineTest {
 
     @Test fun rejectsUnknownSpreadAndCrowdedFunding() {
         val noSpread = CoinExplosionRadarEngine.analyze("TESTUSDT", candles(), context.copy(spreadBps = null))!!
-        assertEquals(ExplosionStage.REJECTED, noSpread.stage)
+        assertNotEquals(ExplosionStage.REJECTED, noSpread.stage)\n        assertTrue(noSpread.riskFlags.any { it.contains("Spread data unavailable") })
         val crowded = CoinExplosionRadarEngine.analyze("TESTUSDT", candles(), context.copy(fundingRate = 0.001))!!
         assertEquals(ExplosionStage.REJECTED, crowded.stage)
     }
 
-    @Test fun computesBoundedScoreAndRiskLevels() {
+    @Test fun showsMoverAsWatchBelowCompositeThreshold() {\n        val candidate = CoinExplosionRadarEngine.analyze("TESTUSDT", candles(), context.copy(symbolChange24hPct = 2.4),\n            ExplosionConfig(watchScore = 80, ignitionScore = 90))!!\n        assertEquals(ExplosionStage.WATCH, candidate.stage)\n        assertEquals(ExplosionDirection.LONG, candidate.direction)\n    }\n\n    @Test fun computesBoundedScoreAndRiskLevels() {
         val signal = CoinExplosionRadarEngine.analyze("TESTUSDT", candles(), context)!!
         assertTrue(signal.score in 0..100)
         assertTrue(signal.invalidationPrice != null && signal.invalidationPrice!! > 0.0)
