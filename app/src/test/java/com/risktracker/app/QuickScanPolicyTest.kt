@@ -63,7 +63,21 @@ class QuickScanPolicyTest {
         assertTrue(shortlist.any { it.symbol == "FASTUSDT" })
     }
 
-    @Test fun shortlistReservesSlotsForBothUpAndDownMovers() {\n        val tickers = listOf(\n            ScanTicker("BTCUSDT", 100_000_000.0, 0.2, 60_000.0, 0.5),\n            ScanTicker("UP1USDT", 20_000_000.0, 12.0, 2.0, 8.0),\n            ScanTicker("UP2USDT", 18_000_000.0, 8.0, 2.0, 6.0),\n            ScanTicker("DOWN1USDT", 10_000_000.0, -9.0, 3.0, 6.0),\n            ScanTicker("DOWN2USDT", 8_000_000.0, -5.0, 3.0, 4.0),\n            ScanTicker("QUIETUSDT", 2_000_000.0, 0.2, 1.0, 0.2)\n        )\n        val selected = quickScanShortlist(tickers, 5)\n        assertTrue(selected.any { it.changePct >= QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT })\n        assertTrue(selected.any { it.changePct <= -QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT })\n    }\n\n    @Test fun shortlistDoesNotDiscardMarketsWhenUniverseFitsLimit() {
+    @Test fun shortlistReservesSlotsForBothUpAndDownMovers() {
+        val tickers = listOf(
+            ScanTicker("BTCUSDT", 100_000_000.0, 0.2, 60_000.0, 0.5),
+            ScanTicker("UP1USDT", 20_000_000.0, 12.0, 2.0, 8.0),
+            ScanTicker("UP2USDT", 18_000_000.0, 8.0, 2.0, 6.0),
+            ScanTicker("DOWN1USDT", 10_000_000.0, -9.0, 3.0, 6.0),
+            ScanTicker("DOWN2USDT", 8_000_000.0, -5.0, 3.0, 4.0),
+            ScanTicker("QUIETUSDT", 2_000_000.0, 0.2, 1.0, 0.2)
+        )
+        val selected = quickScanShortlist(tickers, 5)
+        assertTrue(selected.any { it.changePct >= QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT })
+        assertTrue(selected.any { it.changePct <= -QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT })
+    }
+
+    @Test fun shortlistDoesNotDiscardMarketsWhenUniverseFitsLimit() {
         val tickers = listOf(
             ScanTicker("BTCUSDT", 10.0, 1.0, 1.0, 1.0),
             ScanTicker("ETHUSDT", 20.0, 2.0, 2.0, 2.0)
