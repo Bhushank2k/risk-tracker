@@ -1247,7 +1247,7 @@ internal object BinanceMarketScanner {
         val risk = abs(plan.entry - plan.stop)
         val grossR = if (risk > 0.0) abs(plan.target1 - plan.entry) / risk else 0.0
         val netR = if (risk > 0.0) tradeIdeaNetReturnR(grossR, plan.entry, risk, heldBars = 8, setupBarMinutes = when { plan.horizon.startsWith("Scalp", true) -> 5; plan.horizon.startsWith("Swing", true) -> 60; else -> 15 }) else Double.NaN
-        return listOf(
+        val baseChecks = listOf(
             ("$trendInterval trend structure: " + (if (isLong) "higher highs + higher lows" else "lower highs + lower lows")) to trendAligned,
             "$setupInterval liquidity sweep + reclaim (supporting evidence)" to liquiditySweep,
             ("$setupInterval VWAP: price " + (if (isLong) "above" else "below") + " rolling 24H VWAP") to vwapAligned,
@@ -1256,6 +1256,12 @@ internal object BinanceMarketScanner {
             ("Stop-loss beyond recent $executionInterval swing " + (if (isLong) "low" else "high")) to stopAligned,
             ("Target 1 minimum 1:2.0 estimated net risk/reward (" + "%.2f".format(Locale.US, netR) + "R net)") to (netR.isFinite() && netR >= 2.0)
         )
+        // The second-stage 15m profile is additive: discovery candidates remain visible,
+        // but Intraday READY requires all six completed-15m confirmation checks.
+        val fifteenMinuteChecks = if (plan.horizon.startsWith("Intraday", true))
+            FifteenMinuteConfirmationEngine.evaluate(setupRows, plan.side).checks()
+        else emptyList()
+        return baseChecks + fifteenMinuteChecks
     }
 
     private fun hasScanLiquiditySweep(rows: List<ScanCandle>, isLong: Boolean, lookback: Int = 20): Boolean {

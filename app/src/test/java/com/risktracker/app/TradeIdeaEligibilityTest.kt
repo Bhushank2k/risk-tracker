@@ -46,11 +46,39 @@ class TradeIdeaEligibilityTest {
             "1H swing structure aligned and 4H context not opposing" to true,
             "5M directional confirmation candle" to confirmation,
             "Stop-loss beyond recent 5M swing low" to true,
-            "Target 1 minimum 1:2.0 estimated net risk/reward" to true
+            "Target 1 minimum 1:2.0 estimated net risk/reward" to true,
+            "15M profile EMA20/50 alignment" to true,
+            "15M profile RSI confirmation" to true,
+            "15M profile MACD momentum confirmation" to true,
+            "15M profile volume >= 1.2x 20-bar average" to true,
+            "15M profile HH/HL or LH/LL structure" to true,
+            "15M profile breakout + retest close" to true
         ),
         bidDepthUsd = bidDepth,
         askDepthUsd = askDepth
     )
+
+
+    @Test
+    fun intradayMissingSecondStageChecksWaitInsteadOfReady() {
+        val candidate = idea().copy(strategyChecks = idea().strategyChecks.filterNot {
+            it.first.startsWith("15M profile")
+        })
+        val result = evaluateTradeIdeaEligibility(candidate)
+        assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
+        assertEquals(TradeIdeaSignalTier.WATCH, result.tier)
+        assertTrue(result.checks.any { it.label == "15M EMA20/50 alignment" && !it.hardGate && it.passed == null })
+    }
+
+    @Test
+    fun failedSecondStageConfirmationCannotBecomeReadyOrHardAvoid() {
+        val candidate = idea().copy(strategyChecks = idea().strategyChecks.map {
+            if (it.first == "15M profile breakout + retest close") it.first to false else it
+        })
+        val result = evaluateTradeIdeaEligibility(candidate)
+        assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
+        assertFalse(result.hardGateBlocked)
+    }
 
     @Test
     fun readySetupIsTieredReady() {
