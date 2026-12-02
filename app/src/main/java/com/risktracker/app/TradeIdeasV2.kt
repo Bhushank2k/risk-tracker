@@ -109,7 +109,8 @@ internal object TradeIdeasV2 {
         h4: List<V2Candle>, h1: List<V2Candle>, m15: List<V2Candle>, m5: List<V2Candle>,
         maxHoldingBars: Int = 96, setupBarMinutes: Int = 15, executionBarMinutes: Int = 5,
         roundTripFeeBps: Double = 8.0, slippageBps: Double = 4.0, fundingBpsPer8h: Double = 1.0,
-        horizon: String = "Intraday"
+        horizon: String = "Intraday",
+        applyIntradayConfirmation: Boolean = false
     ): TradeIdeaBacktestStats {
         if (h4.size < 50 || h1.size < 50 || m15.size < 80 || m5.size < 30 ||
             maxHoldingBars <= 0 || setupBarMinutes <= 0 || executionBarMinutes <= 0) return TradeIdeaBacktestStats()
@@ -129,6 +130,17 @@ internal object TradeIdeasV2 {
             )
             // V2TradePlan.entryTriggered carries the scanner's READY flag (see ConfluenceScannerV4's constructor call).
             if (plan == null || !plan.entryTriggered) { i++; continue }
+            if (applyIntradayConfirmation && horizon.startsWith("Intraday", true)) {
+                // Use only the completed 15m prefix available at decisionTime; never inspect future bars.
+                val confirmationRows = m15.subList(0, i + 1).map {
+                    ScanCandle(
+                        high = it.high, low = it.low, close = it.close,
+                        volume = it.volume, closeTime = it.closeTime, open = it.open
+                    )
+                }
+                val confirmation = FifteenMinuteConfirmationEngine.evaluate(confirmationRows, plan.side)
+                if (confirmation.checks().any { it.second != true }) { i++; continue }
+            }
             val risk = abs(plan.entry - plan.stop)
             if (!risk.isFinite() || risk <= 0.0 || plan.target1 <= 0.0 || plan.target2 <= 0.0) { i++; continue }
             val sign = if (plan.side == "LONG") 1.0 else -1.0
