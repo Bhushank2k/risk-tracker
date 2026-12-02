@@ -66,7 +66,7 @@ class TradeIdeaEligibilityTest {
         })
         val result = evaluateTradeIdeaEligibility(candidate)
         assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
-        assertEquals(TradeIdeaSignalTier.DEVELOPING, result.tier)
+        assertEquals(TradeIdeaSignalTier.WATCH, result.tier)
         assertTrue(result.checks.any { it.label == "15M EMA20/50 alignment" && !it.hardGate && it.passed == null })
     }
 
