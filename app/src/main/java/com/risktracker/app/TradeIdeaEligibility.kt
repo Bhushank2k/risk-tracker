@@ -160,19 +160,27 @@ internal fun evaluateTradeIdeaEligibility(
     ) + if (idea.horizon.startsWith("Intraday", true)) {
         fun profileCheck(label: String) = idea.strategyChecks.firstOrNull { it.first == label }?.second
         listOf(
-            TradeIdeaEligibilityCheck("15M EMA20/50 alignment", profileCheck("15M profile EMA20/50 alignment"), true),
-            TradeIdeaEligibilityCheck("15M RSI confirmation", profileCheck("15M profile RSI confirmation"), true),
-            TradeIdeaEligibilityCheck("15M MACD momentum confirmation", profileCheck("15M profile MACD momentum confirmation"), true),
-            TradeIdeaEligibilityCheck("15M volume >= 1.2x 20-bar average", profileCheck("15M profile volume >= 1.2x 20-bar average"), true),
-            TradeIdeaEligibilityCheck("15M HH/HL or LH/LL structure", profileCheck("15M profile HH/HL or LH/LL structure"), true),
-            TradeIdeaEligibilityCheck("15M breakout + retest close", profileCheck("15M profile breakout + retest close"), true)
+            TradeIdeaEligibilityCheck("15M EMA20/50 alignment", profileCheck("15M profile EMA20/50 alignment"), false),
+            TradeIdeaEligibilityCheck("15M RSI confirmation", profileCheck("15M profile RSI confirmation"), false),
+            TradeIdeaEligibilityCheck("15M MACD momentum confirmation", profileCheck("15M profile MACD momentum confirmation"), false),
+            TradeIdeaEligibilityCheck("15M volume >= 1.2x 20-bar average", profileCheck("15M profile volume >= 1.2x 20-bar average"), false),
+            TradeIdeaEligibilityCheck("15M HH/HL or LH/LL structure", profileCheck("15M profile HH/HL or LH/LL structure"), false),
+            TradeIdeaEligibilityCheck("15M breakout + retest close", profileCheck("15M profile breakout + retest close"), false)
         )
     } else emptyList()
 
     val hardFailed = checks.any { it.hardGate && it.passed == false } || blockingRiskCode
     val hardUnknown = checks.any { it.hardGate && it.passed == null }
     val scoreEligible = idea.score >= TradeIdeasV2.MIN_SCORE
-    val pendingConfirmation = !executionTrend || !idea.entryTriggered || confirmation != true
+    val fifteenMinuteProfileConfirmed = !idea.horizon.startsWith("Intraday", true) || listOf(
+        "15M profile EMA20/50 alignment",
+        "15M profile RSI confirmation",
+        "15M profile MACD momentum confirmation",
+        "15M profile volume >= 1.2x 20-bar average",
+        "15M profile HH/HL or LH/LL structure",
+        "15M profile breakout + retest close"
+    ).all { label -> idea.strategyChecks.firstOrNull { it.first == label }?.second == true }
+    val pendingConfirmation = !executionTrend || !idea.entryTriggered || confirmation != true || !fifteenMinuteProfileConfirmed
     val entryTooFar = run {
         val tolerance = minOf(idea.entry * 0.001, riskDistance * 0.20)
         riskDistance <= 0.0 || !idea.last.isFinite() || abs(idea.last - idea.entry) > tolerance
