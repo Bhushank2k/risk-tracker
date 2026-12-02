@@ -450,7 +450,9 @@ internal object BinanceMarketScanner {
 
     fun latestPrice(symbol: String): Double? = BinanceFuturesStream.latestTicker(symbol)?.first
 
-    private fun get(path: String): String {
+    private fun get(path: String): String = SharedMarketDataHttpCache.get(path) { getUncached(path) }
+
+    private fun getUncached(path: String): String {
         var lastConnectionFailure: java.io.IOException? = null
         for (attempt in 0..2) {
             ensureRestAllowed()
