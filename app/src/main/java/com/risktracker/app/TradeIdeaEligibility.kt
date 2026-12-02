@@ -157,7 +157,17 @@ internal fun evaluateTradeIdeaEligibility(
         TradeIdeaEligibilityCheck("Open-interest change above -1.0% (supporting: $oiText)", oiChangeAcceptable, false),
         TradeIdeaEligibilityCheck("BTC market regime context available (supporting: $btcText)", btcContextAvailable, false),
         TradeIdeaEligibilityCheck("Existing scanner hard-risk codes clear", !blockingRiskCode, true)
-    )
+    ) + if (idea.horizon.startsWith("Intraday", true)) {
+        fun profileCheck(label: String) = idea.strategyChecks.firstOrNull { it.first == label }?.second
+        listOf(
+            TradeIdeaEligibilityCheck("15M EMA20/50 alignment", profileCheck("15M profile EMA20/50 alignment"), true),
+            TradeIdeaEligibilityCheck("15M RSI confirmation", profileCheck("15M profile RSI confirmation"), true),
+            TradeIdeaEligibilityCheck("15M MACD momentum confirmation", profileCheck("15M profile MACD momentum confirmation"), true),
+            TradeIdeaEligibilityCheck("15M volume >= 1.2x 20-bar average", profileCheck("15M profile volume >= 1.2x 20-bar average"), true),
+            TradeIdeaEligibilityCheck("15M HH/HL or LH/LL structure", profileCheck("15M profile HH/HL or LH/LL structure"), true),
+            TradeIdeaEligibilityCheck("15M breakout + retest close", profileCheck("15M profile breakout + retest close"), true)
+        )
+    } else emptyList()
 
     val hardFailed = checks.any { it.hardGate && it.passed == false } || blockingRiskCode
     val hardUnknown = checks.any { it.hardGate && it.passed == null }
