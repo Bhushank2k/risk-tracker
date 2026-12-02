@@ -21,7 +21,9 @@ object CoinExplosionRadarDataSource {
     private val client = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
     private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<MarketCandle>>>()
 
-    private fun get(path: String): String {
+    private fun get(path: String): String = SharedMarketDataHttpCache.get(path) { getUncached(path) }
+
+    private fun getUncached(path: String): String {
         val request = Request.Builder().url("https://fapi.binance.com$path").build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("Binance HTTP ${response.code} for $path")
