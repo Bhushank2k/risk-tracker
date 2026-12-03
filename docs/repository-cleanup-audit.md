@@ -99,3 +99,8 @@ These route IDs are consumed by the app-shell router. Preserve them during UI gr
 - No deletion of historical records, preferences, backup data or import audit data.
 - No removal of Android scanner engines or shared `scanner-core` calculations. The standalone `cloud-scanner` deployment is explicitly retired; the separate `cloud-alerts` relay remains.
 - No merge as part of this work.
+
+
+## Scanner-core regression follow-up
+
+The CI-exposed scanner-core test failures were traced to replay entry activation accepting a candle that had not crossed the entry price, outdated test expectations for weighted partial exits and side counts, missing explicit BTC-context setup in scoring tests, an inconsistent pullback volume threshold, and malformed OHLC test fixtures. The replay trigger now requires the entry price to lie inside the candle range; the remaining changes align tests and the balanced pullback threshold with their documented semantics. The standalone scanner-core suite is restored as a required CI step alongside Android unit tests.
