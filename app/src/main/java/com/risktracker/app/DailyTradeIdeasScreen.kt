@@ -315,7 +315,7 @@ internal object TradeIdeaScanManager {
                 else "Refresh to scan live Binance USDT-M perpetual markets."
         )
         val age = cached?.first?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) } ?: Long.MAX_VALUE
-        if (age > 10 * 60_000L) UnifiedMarketScanCoordinator.refresh(appContext)
+        if (age > 10 * 60_000L) refresh(appContext)
     }
 
     fun refresh(context: android.content.Context) {
@@ -1399,7 +1399,8 @@ private fun DailyTradeIdeasFeedScreen() {
     val entryPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) enableEntryAlerts()
     }
-    fun refresh() = UnifiedMarketScanCoordinator.refresh(context)
+    // Trade Ideas is an independent scan; do not start the heavier SMC scan from this screen.
+    fun refresh() = TradeIdeaScanManager.refresh(context)
     LaunchedEffect(Unit) {
         TradeIdeaScanManager.initialize(context)
         // Keep the shared market-scan worker scheduled even when notification alerts are disabled.
