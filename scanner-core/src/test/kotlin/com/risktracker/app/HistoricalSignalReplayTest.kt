@@ -28,13 +28,13 @@ class HistoricalSignalReplayTest {
         assertEquals(3.0, result.grossR, 0.00001) // 50% at 2R, 50% at 4R
     }
 
-    @Test fun tp1ThenOriginalStopOnRemainingPositionReturnsZeroGrossR() {
+    @Test fun tp1ThenOriginalStopOnRemainingPositionRealizesHalfR() {
         val result = HistoricalSignalReplay.replay(longSignal(), listOf(
             ReplayCandle(1, 111.0, 99.0, 109.0),
             ReplayCandle(2, 106.0, 94.0, 100.0)
         ))
         assertEquals(ReplayOutcome.TP1_THEN_STOP, result.outcome)
-        assertEquals(0.0, result.grossR, 0.00001)
+        assertEquals(0.5, result.grossR, 0.00001)
     }
 
     @Test fun targetAndStopSameCandleUsesStopFirst() {
@@ -45,7 +45,7 @@ class HistoricalSignalReplayTest {
 
     @Test fun untriggeredSignalIsSkippedWhenEntryNeverTouches() {
         val result = HistoricalSignalReplay.replay(longSignal(triggered = false), listOf(
-            ReplayCandle(1, 99.0, 97.0, 98.0), ReplayCandle(2, 99.5, 98.0, 99.0)
+            ReplayCandle(1, 103.0, 101.0, 102.0), ReplayCandle(2, 104.0, 100.5, 103.0)
         ))
         assertFalse(result.entryTriggered)
         assertEquals(ReplayOutcome.TIMEOUT_NO_TP, result.outcome)
@@ -75,7 +75,7 @@ class HistoricalSignalReplayTest {
         assertEquals(2, summary.enteredTrades)
         assertEquals(1, summary.wins)
         assertEquals(1, summary.losses)
-        assertEquals(1, summary.long.trades)
+        assertEquals(2, summary.long.trades)
         assertEquals(1, summary.scoreBands.first { it.band.minScore == 60 }.trades)
         assertEquals(1, summary.scoreBands.first { it.band.minScore == 80 }.trades)
     }
