@@ -134,6 +134,7 @@ fun confluenceTrendStrengthConfirmed(
  fun confluenceExecutionVolumeThreshold(setup: String): Double =
     when {
         setup.contains("breakout", ignoreCase = true) -> 1.20
+        setup.contains("pullback", ignoreCase = true) -> 0.90
         else -> 1.00
     }
 
