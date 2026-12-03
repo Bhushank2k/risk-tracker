@@ -1364,7 +1364,7 @@ private fun DailyTradeIdeasFeedScreen() {
         return tracked
     }
     var scanHealth by remember { mutableStateOf(TradeIdeaScanHealthStore.load(context)) }
-    var filter by remember { mutableStateOf("All") }
+    var filter by remember { mutableStateOf("Ready") }
     var horizonFilter by remember { mutableStateOf("All") }
     var riskSettings by remember { mutableStateOf(EntryRiskSettingsStore.load(context)) }
     val density = "Compact"
@@ -1457,7 +1457,7 @@ private fun DailyTradeIdeasFeedScreen() {
         val stage = tradeIdeaStage(idea, isPlanTracked(idea), scanSnapshotAgeMs)
         val nearSetup = isWithinSetupWatchRange(idea)
         when (filter) {
-            "Ready" -> stage == TradeIdeaStage.ENTRY_CONFIRMED
+            "Ready" -> stage == TradeIdeaStage.ENTRY_CONFIRMED || isPlanTracked(idea)
             "Wait" -> (stage == TradeIdeaStage.MONITOR || stage == TradeIdeaStage.WAIT_CONFIRMATION) && nearSetup
             "Tracking" -> isPlanTracked(idea)
             "Avoid" -> stage == TradeIdeaStage.DO_NOT_ENTER || stage == TradeIdeaStage.AVOID_CHASING
@@ -1588,23 +1588,12 @@ private fun DailyTradeIdeasFeedScreen() {
                     Text(readyCount.toString() + " ready · " + monitorCount + " waiting · " + blockedCount + " avoid",
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        Triple("Ready", "Ready", readyCount),
-                        Triple("Watch", "Wait", monitorCount),
-                        Triple("All", "All", modeIdeas.size),
-                        Triple("Tracking", "Tracking", modeIdeas.count { isPlanTracked(it) }),
-                        Triple("Avoid", "Avoid", blockedCount),
-                        Triple("Diagnostics", "Diagnostics", diagnosticCount)
-                    ).forEach { (label, value, count) ->
-                        FilterChip(
-                            selected = filter == value,
-                            onClick = { filter = value },
-                            label = { Text("$label · $count") },
-                            modifier = Modifier.height(36.dp)
-                        )
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("READY setups only", style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                    Text("$readyCount available", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(5.dp)) {
