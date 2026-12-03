@@ -67,7 +67,7 @@ class TradeIdeaEligibilityTest {
         val result = evaluateTradeIdeaEligibility(candidate)
         assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
         assertEquals(TradeIdeaSignalTier.WATCH, result.tier)
-        assertTrue(result.checks.any { it.label == "15M EMA20/50 alignment" && !it.hardGate && it.passed == null })
+        assertTrue(result.checks.any { it.label == "15M EMA20/50 alignment" && it.hardGate && it.passed == null })
     }
 
     @Test
@@ -76,8 +76,19 @@ class TradeIdeaEligibilityTest {
             if (it.first == "15M profile breakout + retest close") it.first to false else it
         })
         val result = evaluateTradeIdeaEligibility(candidate)
-        assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
-        assertFalse(result.hardGateBlocked)
+        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
+        assertTrue(result.hardGateBlocked)
+    }
+
+    @Test
+    fun intradayOpposingOneHourTrendCannotBecomeReady() {
+        val candidate = idea().copy(bias1h = "Bearish")
+        val result = evaluateTradeIdeaEligibility(candidate)
+        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
+        assertTrue(result.hardGateBlocked)
+        assertTrue(result.checks.any {
+            it.label.startsWith("1H trend aligned") && it.hardGate && it.passed == false
+        })
     }
 
     @Test
