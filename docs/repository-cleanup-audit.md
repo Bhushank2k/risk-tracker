@@ -1,7 +1,7 @@
 # Repository cleanup audit — balanced consolidation
 
-**Status:** Navigation consolidation merged in PR #396; scanner reliability fixes and cloud-scanner retirement proposed in this PR  
-**Base reviewed:** `main` at `e9ce782c626e48c754726b5bde8522e4f1e93502`  
+**Status:** Historical audit updated against current `main`; navigation consolidation is merged, and the standalone `cloud-scanner` module/workflow are absent from the current repository tree. The `cloud-alerts` relay remains.  
+**Base reviewed:** `main` at `e0628cdddb65c2c044ee6ba0b1635559edce0930` (2026-12-03)  
 **Policy:** Retire the standalone `cloud-scanner` deployment completely; retain Android scanner engines, shared `scanner-core`, cloud-alert relay, historical records and financial calculations.
 
 ## Goals
@@ -85,12 +85,12 @@ These route IDs are consumed by the app-shell router. Preserve them during UI gr
 - Add regression coverage for scan independence, cached-signal retention, sync/import provenance, journal restore and navigation.
 - Review the PR diff and CI before any merge decision.
 
-### Phase 5 — scanner reliability and cloud-scanner retirement
+### Phase 5 — scanner reliability and cloud-scanner retirement (repository-state check)
 
-- Remove the standalone `cloud-scanner` module, Docker/Cloud Build assets and dedicated CI workflow; retain the separate `cloud-alerts` relay.
-- Reject unrecognized BTC regime/shock labels for scoring so invalid context cannot earn neutral-context points.
-- Run Trade Ideas and unified SMC independently within the background scan cycle and track their freshness separately.
-- Re-enqueue startup refresh when either successful snapshot is missing or stale, relying on WorkManager unique work rather than a permanent enqueued flag.
+- The current root tree contains no standalone `cloud-scanner` module, Docker/Cloud Build assets or dedicated cloud-scanner workflow. Do not remove similarly named Android scanner code.
+- The separate `cloud-alerts` relay and its workflow remain present and are intentionally retained.
+- Trade Ideas scan contention was addressed in merged PR #496; preserve its independent scan lifecycle and freshness behavior.
+- Keep the Android scanner engines, result stores, WorkManager compatibility cancellation paths and shared `scanner-core` calculations unless a separate dependency/upgrade audit proves retirement safe.
 
 ## Explicit non-goals
 
