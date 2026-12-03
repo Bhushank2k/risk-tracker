@@ -328,9 +328,13 @@ internal object TradeIdeaScanManager {
         )
         TradeIdeaScanHealthStore.started(appContext)
         scanJob = managerScope.launch {
+            var completedScanReport = ""
             try {
                 val freshIdeas = BinanceMarketScanner.scan(
-                    progress = { message -> mutableState.value = mutableState.value.copy(status = message) },
+                    progress = { message ->
+                        completedScanReport = message
+                        mutableState.value = mutableState.value.copy(status = message)
+                    },
                     onPartialResults = { partial ->
                         mutableState.value = mutableState.value.copy(
                             ideas = partial, updatedAt = System.currentTimeMillis(), partial = true,
@@ -345,7 +349,8 @@ internal object TradeIdeaScanManager {
                 mutableState.value = mutableState.value.copy(
                     ideas = freshIdeas, updatedAt = completedAt, partial = false, showingCached = false,
                     error = null, loading = false,
-                    status = if (freshIdeas.isEmpty()) "Scan complete · no setups passed the current filters."
+                    status = completedScanReport.takeIf { it.startsWith("Scan complete") }
+                        ?: if (freshIdeas.isEmpty()) "Scan complete · no setups passed the current filters."
                         else "Scan complete · " + freshIdeas.size + " trade ideas from eligible markets."
                 )
             } catch (e: CancellationException) {
@@ -827,6 +832,7 @@ internal object BinanceMarketScanner {
 
                 outcomes.forEach { outcome ->
                     if (outcome.failure != null) {
+                        gateDiagnostics = gateDiagnostics.recordDataFailure()
                         marketDataFailures++
                         lastMarketFailure = outcome.failure
                         val category = outcome.failureCategory ?: "other"
@@ -835,6 +841,7 @@ internal object BinanceMarketScanner {
                         // Raw WATCH rows were emitted from bulk tickers before candle requests;
                         // keep them even when this deeper scan fails.
                     } else if (outcome.ideas.isEmpty()) {
+                        gateDiagnostics = gateDiagnostics.recordNoSetupMarket()
                         marketsWithoutPlans++
                     } else {
                         marketsWithPlans++
@@ -865,7 +872,8 @@ internal object BinanceMarketScanner {
             if (isCompletedEmptyTradeIdeaScan(candidates.size, marketDataFailures)) {
                 // A clean scan with no qualifying setups is a valid market outcome, not a
                 // transport failure. Persist the empty snapshot so stale ideas cannot linger.
-                report("Scan complete · no setups passed the current filters across ${candidates.size} evaluated pairs. No trade is a valid result.")
+                report("Scan complete · no setups passed the current filters across ${candidates.size} evaluated pairs. " +
+                    "No trade is a valid result · diagnostics: ${gateDiagnostics.topGateSummary()}")
                 return@withContext emptyList()
             }
             val detail = lastMarketFailure?.let { " Last market error: $it" }
@@ -1577,6 +1585,9 @@ private fun DailyTradeIdeasFeedScreen() {
                         }
                         Text("Background market scans run about every 15 minutes when Android allows. Alerts only · no orders are placed.",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        HorizontalDivider()
+                        Text("Last scan diagnostics", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
