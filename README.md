@@ -22,7 +22,7 @@ The Market Activity Lab is a research-only screen backed by Binance USD-M Future
 Requirements: JDK 17, Android SDK API 36, Gradle 8.13.
 
 ```bash
-gradle testDebugUnitTest --no-daemon
+gradle testDebugUnitTest :scanner-core:test --no-daemon
 gradle assembleDebug --no-daemon
 ```
 
