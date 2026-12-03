@@ -827,6 +827,7 @@ internal object BinanceMarketScanner {
 
                 outcomes.forEach { outcome ->
                     if (outcome.failure != null) {
+                        gateDiagnostics = gateDiagnostics.recordDataFailure()
                         marketDataFailures++
                         lastMarketFailure = outcome.failure
                         val category = outcome.failureCategory ?: "other"
@@ -835,6 +836,7 @@ internal object BinanceMarketScanner {
                         // Raw WATCH rows were emitted from bulk tickers before candle requests;
                         // keep them even when this deeper scan fails.
                     } else if (outcome.ideas.isEmpty()) {
+                        gateDiagnostics = gateDiagnostics.recordNoSetupMarket()
                         marketsWithoutPlans++
                     } else {
                         marketsWithPlans++
@@ -1577,6 +1579,9 @@ private fun DailyTradeIdeasFeedScreen() {
                         }
                         Text("Background market scans run about every 15 minutes when Android allows. Alerts only · no orders are placed.",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        HorizontalDivider()
+                        Text("Last scan diagnostics", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
