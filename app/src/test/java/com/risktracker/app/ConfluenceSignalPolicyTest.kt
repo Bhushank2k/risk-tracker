@@ -96,8 +96,8 @@ class ConfluenceSignalPolicyTest {
     }
 
     @Test fun setupSpecificRelativeVolumeThresholdsAreEnforced() {
-        assertEquals(1.0, confluenceExecutionVolumeThreshold("Trend pullback"), 0.0)
-        assertEquals(1.0, confluenceExecutionVolumeThreshold("Range reversal"), 0.0)
+        assertEquals(0.9, confluenceExecutionVolumeThreshold("Trend pullback"), 0.0)
+        assertEquals(0.9, confluenceExecutionVolumeThreshold("Range reversal"), 0.0)
         assertEquals(1.2, confluenceExecutionVolumeThreshold("Breakout + retest"), 0.0)
     }
 
