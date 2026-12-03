@@ -12,11 +12,12 @@ class ScanGateDiagnosticsTest {
         bias1h = "Bullish", setup = "Trend pullback", reasons = emptyList(),
         warning = "test", horizon = "Intraday", bias5m = "Mixed", spreadBps = null,
         bookImbalance = null, fundingRate = null, oiChangePct = null,
-        backtest = TradeIdeaBacktestStats(), riskCodes = codes
+        backtest = TradeIdeaBacktestStats(), riskCodes = codes,
+        strategyChecks = listOf("Target 1 strategy validation" to false)
     )
 
     @Test
-    fun countsEachGateHitAcrossPlansAndCountsBlockedPlansOnce() {
+    fun countsRiskCodesAndHardCheckFailures() {
         val diagnostics = ScanGateDiagnostics().record(
             listOf(
                 idea(setOf(TradeIdeaRiskCode.LOW_LIQUIDITY, TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE)),
@@ -28,7 +29,19 @@ class ScanGateDiagnosticsTest {
         assertEquals(2, diagnostics.blockedPlans)
         assertEquals(2, diagnostics.gateHits[TradeIdeaRiskCode.LOW_LIQUIDITY])
         assertEquals(1, diagnostics.gateHits[TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE])
-        assertEquals(2, diagnostics.topGateSummary(2).split(" · ").size)
+        assertTrue(diagnostics.failedChecks.containsKey("Target 1 strategy validation"))
+        assertTrue(diagnostics.topGateSummary().contains("failed checks"))
+    }
+
+    @Test
+    fun countsMissingHardGateDataAndMarketOutcomes() {
+        val diagnostics = ScanGateDiagnostics()
+            .record(listOf(idea(emptySet())))
+            .recordNoSetupMarket()
+            .recordDataFailure()
+        assertTrue(diagnostics.unavailableHardChecks.isNotEmpty())
+        assertTrue(diagnostics.topGateSummary().contains("no technical setup: 1 markets"))
+        assertTrue(diagnostics.topGateSummary().contains("market-data errors: 1"))
     }
 
     @Test
@@ -38,7 +51,7 @@ class ScanGateDiagnosticsTest {
         )
         assertEquals(1, diagnostics.evaluatedPlans)
         assertEquals(0, diagnostics.blockedPlans)
-        assertTrue(diagnostics.topGateSummary().contains("costs not included"))
+        assertTrue(diagnostics.topGateSummary().contains("failed checks"))
     }
 
     @Test
