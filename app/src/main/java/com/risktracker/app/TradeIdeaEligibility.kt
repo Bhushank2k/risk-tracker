@@ -133,7 +133,7 @@ internal fun evaluateTradeIdeaEligibility(
     val blockingRiskCode = idea.riskCodes.any { it.blocksEntry }
 
     val checks = listOf(
-        TradeIdeaEligibilityCheck("$trendLabel trend aligned ($trendBias)", trendAligned, false),
+        TradeIdeaEligibilityCheck("$trendLabel trend aligned ($trendBias)", trendAligned, idea.horizon.startsWith("Intraday", true)),
         TradeIdeaEligibilityCheck("$contextLabel context aligned ($contextBias)", contextAligned, false),
         TradeIdeaEligibilityCheck("$executionLabel execution trend aligned (${idea.bias5m})", executionTrend, false),
         TradeIdeaEligibilityCheck("RSI in preferred entry band ($rsiText)", rsiOk, false),
@@ -160,12 +160,12 @@ internal fun evaluateTradeIdeaEligibility(
     ) + if (idea.horizon.startsWith("Intraday", true)) {
         fun profileCheck(label: String) = idea.strategyChecks.firstOrNull { it.first == label }?.second
         listOf(
-            TradeIdeaEligibilityCheck("15M EMA20/50 alignment", profileCheck("15M profile EMA20/50 alignment"), false),
-            TradeIdeaEligibilityCheck("15M RSI confirmation", profileCheck("15M profile RSI confirmation"), false),
-            TradeIdeaEligibilityCheck("15M MACD momentum confirmation", profileCheck("15M profile MACD momentum confirmation"), false),
-            TradeIdeaEligibilityCheck("15M volume >= 1.2x 20-bar average", profileCheck("15M profile volume >= 1.2x 20-bar average"), false),
-            TradeIdeaEligibilityCheck("15M HH/HL or LH/LL structure", profileCheck("15M profile HH/HL or LH/LL structure"), false),
-            TradeIdeaEligibilityCheck("15M breakout + retest close", profileCheck("15M profile breakout + retest close"), false)
+            TradeIdeaEligibilityCheck("15M EMA20/50 alignment", profileCheck("15M profile EMA20/50 alignment"), true),
+            TradeIdeaEligibilityCheck("15M RSI confirmation", profileCheck("15M profile RSI confirmation"), true),
+            TradeIdeaEligibilityCheck("15M MACD momentum confirmation", profileCheck("15M profile MACD momentum confirmation"), true),
+            TradeIdeaEligibilityCheck("15M volume >= 1.2x 20-bar average", profileCheck("15M profile volume >= 1.2x 20-bar average"), true),
+            TradeIdeaEligibilityCheck("15M HH/HL or LH/LL structure", profileCheck("15M profile HH/HL or LH/LL structure"), true),
+            TradeIdeaEligibilityCheck("15M breakout + retest close", profileCheck("15M profile breakout + retest close"), true)
         )
     } else emptyList()
 
