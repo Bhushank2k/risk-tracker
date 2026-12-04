@@ -59,7 +59,7 @@ fun buildDailyPerformanceRows(
     includedDates: Set<String>? = null
 ): List<DailyPerformanceRow> {
     val validCycles = cycles.filter {
-        it.unclosedQuantity <= 1e-9 && !it.firstObservedCycle && it.realizedPnl?.isFinite() == true
+        it.unclosedQuantity <= 1e-9 && !it.firstObservedCycle && it.realizedPnl?.isFinite() == true && it.realizedPnl != 0.0
     }
     val cyclesByDate = validCycles.groupBy {
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(it.endTime))
