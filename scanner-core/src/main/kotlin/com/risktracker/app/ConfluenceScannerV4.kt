@@ -59,8 +59,7 @@ import kotlin.math.min
     entryConfirmed: Boolean, score: Int, structureConfirmed: Boolean = true,
     trendStrengthConfirmed: Boolean = false
 ): Boolean {
-    // Volume participation and directional momentum are mandatory READY gates;
-    // the score cannot compensate for either missing confirmation.
+
     return liquid && geometry && rewardRisk && funding && volatility &&
         notExtended && volume && momentum && entryConfirmed && score >= 70
 }

@@ -30,7 +30,13 @@ class BestOpportunitiesTest {
             "1H swing structure aligned and 4H context not opposing" to true,
             "5M directional confirmation candle" to true,
             "Stop-loss beyond recent 5M swing low" to true,
-            "Target 1 minimum 1:2.0 estimated net risk/reward" to true
+            "Target 1 minimum 1:2.0 estimated net risk/reward" to true,
+            "15M profile EMA20/50 alignment" to true,
+            "15M profile RSI confirmation" to true,
+            "15M profile MACD momentum confirmation" to true,
+            "15M profile volume >= 1.2x 20-bar average" to true,
+            "15M profile HH/HL or LH/LL structure" to true,
+            "15M profile breakout + retest close" to true
         ),
         bidDepthUsd = 25_000.0, askDepthUsd = 25_000.0
     )
