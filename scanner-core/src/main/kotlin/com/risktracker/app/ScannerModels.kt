@@ -25,12 +25,6 @@ import kotlin.math.abs
     UNSUPPORTED_TIMEFRAME(true),
     VOLATILITY_OUT_OF_RANGE(true),
     EXTENDED_ENTRY(true),
-    // Relative volume, momentum and ADX improve confluence scoring but are not
-    // independent vetoes when the mandatory safety gates and aggregate score pass.
-    LOW_RELATIVE_VOLUME(false),
-    MOMENTUM_NOT_CONFIRMED(false),
-    ADX_DI_NOT_CONFIRMED(false),
-    LOW_CONFLUENCE_SCORE(true),
     STALE_MARKET_DATA(true),
     WAITING_FOR_ENTRY_CONFIRMATION(false),
     BELOW_READY_SCORE_THRESHOLD(false),
