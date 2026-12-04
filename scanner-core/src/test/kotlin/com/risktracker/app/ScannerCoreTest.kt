@@ -22,10 +22,10 @@ class ScannerCoreTest {
     }
 
     @Test fun scoringIsBoundedAndTransparent() {
-        val score = confluenceScore(true, true, true, 1.5, true, true, false, true)
+        val score = confluenceScore(true, true, true, 1.5, true, true, false, true, btcContextAvailable = true)
         assertEquals(100, score)
-        assertEquals(97, confluenceScore(true, true, true, 1.5, true, true, true, true))
-        assertEquals(2, confluenceScore(false, false, false, Double.NaN, false, false, true, false, adxConfirmed = false))
+        assertEquals(97, confluenceScore(true, true, true, 1.5, true, true, true, true, btcContextAvailable = true))
+        assertEquals(2, confluenceScore(false, false, false, Double.NaN, false, false, true, false, adxConfirmed = false, btcContextAvailable = true))
     }
 
     @Test fun unavailableFundingFailsClosedAndAllConfiguredHorizonsAreSupported() {
@@ -54,7 +54,7 @@ class ScannerCoreTest {
         val candles = (0..6).map { i ->
             val close = 100.0 + i * (2.5 / 6.0)
             val open = if (i == 0) 100.0 else 100.0 + (i - 1) * (2.5 / 6.0)
-            V2Candle(close * 1.001, close * 0.999, close, 100.0, now - (6 - i) * 15 * 60_000L, open)
+            V2Candle(maxOf(open, close) * 1.001, minOf(open, close) * 0.999, close, 100.0, now - (6 - i) * 15 * 60_000L, open)
         }
         val watch = ConfluenceScannerV4.marketMomentumWatch(
             candles, emptyList(), V2Microstructure(null, null, null, null),
@@ -72,7 +72,7 @@ class ScannerCoreTest {
         val candles = (0..6).map { i ->
             val close = 100.0 + i * (3.0 / 6.0)
             val open = if (i == 0) 100.0 else 100.0 + (i - 1) * (3.0 / 6.0)
-            V2Candle(close * 1.001, close * 0.999, close, 100.0, now - (6 - i) * 15 * 60_000L, open)
+            V2Candle(maxOf(open, close) * 1.001, minOf(open, close) * 0.999, close, 100.0, now - (6 - i) * 15 * 60_000L, open)
         }
         val watch = ConfluenceScannerV4.marketMomentumWatch(
             candles, emptyList(), V2Microstructure(25.0, 0.1, null, null),

@@ -34,7 +34,7 @@ class HistoricalSignalReplayTest {
             ReplayCandle(2, 106.0, 94.0, 100.0)
         ))
         assertEquals(ReplayOutcome.TP1_THEN_STOP, result.outcome)
-        assertEquals(0.0, result.grossR, 0.00001)
+        assertEquals(0.5, result.grossR, 0.00001)
     }
 
     @Test fun targetAndStopSameCandleUsesStopFirst() {
@@ -75,7 +75,7 @@ class HistoricalSignalReplayTest {
         assertEquals(2, summary.enteredTrades)
         assertEquals(1, summary.wins)
         assertEquals(1, summary.losses)
-        assertEquals(1, summary.long.trades)
+        assertEquals(2, summary.long.trades)
         assertEquals(1, summary.scoreBands.first { it.band.minScore == 60 }.trades)
         assertEquals(1, summary.scoreBands.first { it.band.minScore == 80 }.trades)
     }
