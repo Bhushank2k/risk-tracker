@@ -46,6 +46,9 @@ fun CoinExplosionRadarScreen() {
         }
     }
 
+    // Populate the radar on first entry; users should not have to discover the manual scan button.
+    LaunchedEffect(Unit) { scan() }
+
     val visible = result?.signals.orEmpty().filter { showRejected || (it.stage != ExplosionStage.REJECTED && (it.stage == ExplosionStage.WATCH || it.score >= config.watchScore)) }.sortedByDescending { it.score }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
