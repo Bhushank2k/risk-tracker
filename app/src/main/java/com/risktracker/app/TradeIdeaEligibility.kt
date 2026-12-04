@@ -133,7 +133,7 @@ internal fun evaluateTradeIdeaEligibility(
     val blockingRiskCode = idea.riskCodes.any { it.blocksEntry }
 
     val checks = listOf(
-        TradeIdeaEligibilityCheck("$trendLabel trend aligned ($trendBias)", trendAligned, idea.horizon.startsWith("Intraday", true)),
+        TradeIdeaEligibilityCheck("$trendLabel trend aligned ($trendBias)", trendAligned, false),
         TradeIdeaEligibilityCheck("$contextLabel context aligned ($contextBias)", contextAligned, false),
         TradeIdeaEligibilityCheck("$executionLabel execution trend aligned (${idea.bias5m})", executionTrend, false),
         TradeIdeaEligibilityCheck("RSI in preferred entry band ($rsiText)", rsiOk, false),
@@ -194,11 +194,11 @@ internal fun evaluateTradeIdeaEligibility(
         hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory safety, liquidity, funding or validated-plan gate failed." }
         !stopNotHit -> { state = TradeIdeaEligibilityState.AVOID; reason = "Live price has reached or crossed the stop." }
         !fresh -> { state = TradeIdeaEligibilityState.AVOID; reason = "Market snapshot has expired." }
-        hardUnknown -> { state = TradeIdeaEligibilityState.WAIT; reason = "A mandatory market-data or strategy-validation value is unavailable; refresh data before considering entry." }
         executionOpposes && !(isCountertrendReversal && confirmation == true && idea.entryTriggered) -> {
             state = TradeIdeaEligibilityState.WAIT
             reason = "Execution timeframe trend currently opposes the trade; wait for alignment and a confirmed trigger."
         }
+        hardUnknown -> { state = TradeIdeaEligibilityState.WAIT; reason = "A mandatory market-data or strategy-validation value is unavailable; refresh data before considering entry." }
         favorableExtension -> { state = TradeIdeaEligibilityState.AVOID; reason = "Price has moved beyond the permitted entry distance; do not chase." }
         requireEntryConfirmation && pendingConfirmation -> { state = TradeIdeaEligibilityState.WAIT; reason = "Mandatory entry confirmation is still pending." }
         !scoreEligible -> { state = TradeIdeaEligibilityState.WAIT; reason = "Setup score is below the existing READY qualification threshold." }
@@ -228,11 +228,12 @@ internal fun evaluateTradeIdeaEligibility(
         idea.score >= 30 || moverCandidate -> TradeIdeaSignalTier.WATCH
         else -> TradeIdeaSignalTier.AVOID
     }
-    val tierReason = when (tier) {
-        TradeIdeaSignalTier.READY -> "READY · all entry and risk gates passed."
-        TradeIdeaSignalTier.DEVELOPING -> "DEVELOPING · viable setup with $keyMissing key confirmation(s) pending; not an entry signal."
-        TradeIdeaSignalTier.WATCH -> "WATCH · early setup/momentum context; wait for stronger confirmations."
-        TradeIdeaSignalTier.AVOID -> reason
+    val tierReason = when {
+        state == TradeIdeaEligibilityState.WAIT && executionOpposes && !(isCountertrendReversal && confirmation == true && idea.entryTriggered) -> reason
+        tier == TradeIdeaSignalTier.READY -> "READY · all entry and risk gates passed."
+        tier == TradeIdeaSignalTier.DEVELOPING -> "DEVELOPING · viable setup with $keyMissing key confirmation(s) pending; not an entry signal."
+        tier == TradeIdeaSignalTier.WATCH -> "WATCH · early setup/momentum context; wait for stronger confirmations."
+        else -> reason
     }
     return TradeIdeaEligibility(state, checks, netR, tierReason, tier)
 }
