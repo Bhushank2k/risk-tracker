@@ -25,10 +25,12 @@ import kotlin.math.abs
     UNSUPPORTED_TIMEFRAME(true),
     VOLATILITY_OUT_OF_RANGE(true),
     EXTENDED_ENTRY(true),
-    LOW_RELATIVE_VOLUME(true),
-    MOMENTUM_NOT_CONFIRMED(true),
-    ADX_DI_NOT_CONFIRMED(true),
-    LOW_CONFLUENCE_SCORE(false),
+    // Relative volume, momentum and ADX improve confluence scoring but are not
+    // independent vetoes when the mandatory safety gates and aggregate score pass.
+    LOW_RELATIVE_VOLUME(false),
+    MOMENTUM_NOT_CONFIRMED(false),
+    ADX_DI_NOT_CONFIRMED(false),
+    LOW_CONFLUENCE_SCORE(true),
     STALE_MARKET_DATA(true),
     WAITING_FOR_ENTRY_CONFIRMATION(false),
     BELOW_READY_SCORE_THRESHOLD(false),
@@ -120,4 +122,3 @@ import kotlin.math.abs
     )
     return if (netAtZeroGross.isFinite()) minimumNetR - netAtZeroGross else Double.NaN
 }
-
