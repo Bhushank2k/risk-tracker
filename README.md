@@ -23,10 +23,11 @@ Requirements: JDK 17, Android SDK API 36, Gradle 8.13.
 
 ```bash
 gradle testDebugUnitTest --no-daemon
+gradle :scanner-core:test --no-daemon
 gradle assembleDebug --no-daemon
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions runs the Android unit tests and debug build for pull requests. The standalone scanner-core JVM suite currently has 7 failing tests out of 63 (historical replay expectations and scanner scoring/momentum behavior); it is documented as a separate follow-up and is not represented as passing in CI. Run it separately with: `gradle :scanner-core:test --no-daemon`.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions runs both Android and scanner-core unit tests before building the debug APK. The scanner-core regression fixes are covered by the required JVM test task.
 
 ## Data trust
 

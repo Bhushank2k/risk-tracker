@@ -40,6 +40,10 @@ jobs:
       - name: Run Android unit tests
         run: gradle testDebugUnitTest :scanner-core:test --no-daemon
 
+      - name: Run scanner-core JVM tests
+        if: always()
+        run: gradle :scanner-core:test --no-daemon
+
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 

@@ -86,7 +86,7 @@ object HistoricalSignalReplay {
 
         for (bar in bars) {
             if (!entered) {
-                val entryTouched = if (long) bar.low <= signal.entry else bar.high >= signal.entry
+                val entryTouched = bar.low <= signal.entry && bar.high >= signal.entry
                 if (!entryTouched) continue
                 entered = true
                 entryTime = bar.openTime

@@ -132,11 +132,6 @@ fun confluenceTrendStrengthConfirmed(
 
 /** Minimum relative volume required on the execution candle for this setup family. */
  fun confluenceExecutionVolumeThreshold(setup: String): Double =
-    when {
-        setup.contains("breakout", ignoreCase = true) -> 1.20
-        setup.contains("pullback", ignoreCase = true) -> 0.90
-        else -> 1.00
-    }
 
 
 /** Confidence guardrails lower scores when independent context is missing or market conditions are hostile. */
