@@ -81,13 +81,13 @@ class TradeIdeaEligibilityTest {
     }
 
     @Test
-    fun intradayOpposingOneHourTrendCannotBecomeReady() {
+    fun intradayOpposingOneHourTrendRemainsAdvisory() {
         val candidate = idea().copy(bias1h = "Bearish")
         val result = evaluateTradeIdeaEligibility(candidate)
-        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
-        assertTrue(result.hardGateBlocked)
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
+        assertFalse(result.hardGateBlocked)
         assertTrue(result.checks.any {
-            it.label.startsWith("1H trend aligned") && it.hardGate && it.passed == false
+            it.label.startsWith("1H trend aligned") && !it.hardGate && it.passed == false
         })
     }
 

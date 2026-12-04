@@ -37,8 +37,8 @@ class ConfluenceSignalPolicyTest {
     }
     @Test fun readyRequiresHardGatesMomentumAndBalancedScore() {
         assertTrue(isConfluenceReady(true,true,true,true,true,true,true,true,true,70,true,true))
-        // Volume and directional momentum are mandatory for READY.
-        assertFalse(isConfluenceReady(true,true,true,true,true,true,false,false,true,75))
+        // Volume and directional momentum contribute to score, not separate READY vetoes.
+        assertTrue(isConfluenceReady(true,true,true,true,true,true,false,false,true,75))
         assertFalse(isConfluenceReady(false,true,true,true,true,true,true,true,true,100))
 
         assertFalse(isConfluenceReady(true,false,true,true,true,true,true,true,true,100))
@@ -52,10 +52,10 @@ class ConfluenceSignalPolicyTest {
         assertTrue(isConfluenceReady(true,true,true,true,true,true,true,true,true,75,true,true))
     }
 
-    @Test fun relativeVolumeAndMomentumAreHardReadyGates() {
-        assertTrue(TradeIdeaRiskCode.LOW_RELATIVE_VOLUME.blocksEntry)
-        assertTrue(TradeIdeaRiskCode.MOMENTUM_NOT_CONFIRMED.blocksEntry)
-        assertTrue(TradeIdeaRiskCode.ADX_DI_NOT_CONFIRMED.blocksEntry)
+    @Test fun relativeVolumeMomentumAndAdxAreSupportingSignalsNotHardGates() {
+        assertFalse(TradeIdeaRiskCode.LOW_RELATIVE_VOLUME.blocksEntry)
+        assertFalse(TradeIdeaRiskCode.MOMENTUM_NOT_CONFIRMED.blocksEntry)
+        assertFalse(TradeIdeaRiskCode.ADX_DI_NOT_CONFIRMED.blocksEntry)
         assertTrue(TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE.blocksEntry)
         assertTrue(TradeIdeaRiskCode.UNSUPPORTED_TIMEFRAME.blocksEntry)
         assertTrue(TradeIdeaRiskCode.LOW_LIQUIDITY.blocksEntry)
