@@ -59,10 +59,11 @@ import kotlin.math.min
     entryConfirmed: Boolean, score: Int, structureConfirmed: Boolean = true,
     trendStrengthConfirmed: Boolean = false
 ): Boolean {
-    // Volume participation and directional momentum are mandatory READY gates;
-    // the score cannot compensate for either missing confirmation.
+    // Liquidity, trade geometry, reward/risk, funding, volatility, extension,
+    // entry trigger and aggregate score are hard gates. Volume, momentum,
+    // structure and ADX contribute to scoring but are not stacked as extra vetoes.
     return liquid && geometry && rewardRisk && funding && volatility &&
-        notExtended && volume && momentum && entryConfirmed && score >= 70
+        notExtended && entryConfirmed && score >= 70
 }
 
  fun isTradeIdeaHorizonSupported(horizon: String): Boolean = horizon in setOf("Scalp", "Intraday", "Swing")
