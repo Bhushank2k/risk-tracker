@@ -51,7 +51,7 @@ class ScanGateDiagnosticsTest {
         )
         assertEquals(1, diagnostics.evaluatedPlans)
         assertEquals(0, diagnostics.blockedPlans)
-        assertTrue(diagnostics.topGateSummary().contains("failed checks"))
+        assertTrue(diagnostics.topGateSummary().contains("failed hard gates"))
     }
 
     @Test
