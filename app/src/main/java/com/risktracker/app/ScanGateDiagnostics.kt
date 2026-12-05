@@ -41,7 +41,7 @@ internal data class ScanGateDiagnostics(
     fun recordNoSetupMarket(): ScanGateDiagnostics = copy(noSetupMarkets = noSetupMarkets + 1)
     fun recordDataFailure(): ScanGateDiagnostics = copy(dataFailureMarkets = dataFailureMarkets + 1)
 
-    fun topGateSummary(limit: Int = 3): String {
+    fun topGateSummary(limit: Int = 10): String {
         if (limit <= 0) return "none"
         fun top(values: Map<String, Int>) = values.entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
@@ -54,11 +54,15 @@ internal data class ScanGateDiagnostics(
             .take(limit)
             .joinToString(" · ") { (code, count) -> "${code.name.lowercase().replace('_', ' ')}: $count" }
         return buildList {
-            if (hardFailed.isNotBlank()) add("failed checks: $hardFailed")
-            if (unavailable.isNotBlank()) add("missing hard-gate data: $unavailable")
-            if (risk.isNotBlank()) add("risk flags: $risk")
-            if (noSetupMarkets > 0) add("no technical setup: $noSetupMarkets markets")
-            if (dataFailureMarkets > 0) add("market-data errors: $dataFailureMarkets")
-        }.ifEmpty { listOf("no rejection details recorded") }.joinToString(" | ")
+            add("evaluated plans: $evaluatedPlans · blocked by risk codes: $blockedPlans")
+            if (hardFailed.isNotBlank()) add("failed hard gates (count per plan): $hardFailed")
+            if (unavailable.isNotBlank()) add("unavailable hard-gate data (count per plan): $unavailable")
+            if (risk.isNotBlank()) add("risk flags (count per plan): $risk")
+            if (noSetupMarkets > 0) add("no technical setup formed: $noSetupMarkets markets")
+            if (dataFailureMarkets > 0) add("market-data errors: $dataFailureMarkets markets")
+            if (evaluatedPlans == 0 && noSetupMarkets == 0 && dataFailureMarkets == 0) {
+                add("no rejection details recorded")
+            }
+        }.joinToString(" | ")
     }
 }
