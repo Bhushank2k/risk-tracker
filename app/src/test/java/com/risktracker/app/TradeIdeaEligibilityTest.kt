@@ -59,6 +59,10 @@ class TradeIdeaEligibilityTest {
     )
 
 
+    // Existing fixtures represent a just-completed scan; production callers must pass a verified age.
+    private fun evaluateTradeIdeaEligibility(idea: TradeIdea): TradeIdeaEligibility =
+        com.risktracker.app.evaluateTradeIdeaEligibility(idea, snapshotAgeMs = 0L)
+
     @Test
     fun intradayMissingSecondStageChecksWaitInsteadOfReady() {
         val candidate = idea().copy(strategyChecks = idea().strategyChecks.filterNot {
