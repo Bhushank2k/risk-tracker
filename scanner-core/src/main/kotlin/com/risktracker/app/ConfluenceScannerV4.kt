@@ -382,7 +382,7 @@ import kotlin.math.min
                     if(liquiditySweep) "liquidity sweep and reclaim" else "",
                     if(entryOk) "${executionLabel} EMA9/21 entry confirmed" else "waiting for ${executionLabel} entry confirmation"
                 )),
-                "Confluence score "+score+"/100: regime 15 · setup structure 25 · ${executionLabel} entry 15 · volume 10 · RSI momentum 10 · liquidity 10 · BTC ${if (btcContextAvailable) 5 else 0} · stop geometry 5 · ADX/DI 5",
+                "Confluence score "+score+"/100: regime 15 · setup structure 25 · ${executionLabel} entry 15 · volume 10 · RSI momentum 10 · liquidity 10 · BTC ${if (!btcContextAvailable) 0 else if (btcAgainst) 2 else 5} · stop geometry 5 · ADX/DI 5",
                 "SMC confluence +${smc.points}/10: "+smc.explanation,
                 if (quality.appliedCaps.isEmpty()) "Signal confidence guardrails: no score caps applied" else "Signal confidence guardrails: " + quality.appliedCaps.joinToString("; "),
                 "Sequential signal lifecycle: "+sequential.reason,
