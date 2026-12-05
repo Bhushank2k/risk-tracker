@@ -30,7 +30,7 @@ class ScanGateDiagnosticsTest {
         assertEquals(2, diagnostics.gateHits[TradeIdeaRiskCode.LOW_LIQUIDITY])
         assertEquals(1, diagnostics.gateHits[TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE])
         assertTrue(diagnostics.failedChecks.containsKey("Target 1 strategy validation"))
-        assertTrue(diagnostics.topGateSummary().contains("failed checks"))
+        assertTrue(diagnostics.topGateSummary().contains("failed hard gates"))
     }
 
     @Test
@@ -40,7 +40,7 @@ class ScanGateDiagnosticsTest {
             .recordNoSetupMarket()
             .recordDataFailure()
         assertTrue(diagnostics.unavailableHardChecks.isNotEmpty())
-        assertTrue(diagnostics.topGateSummary().contains("no technical setup: 1 markets"))
+        assertTrue(diagnostics.topGateSummary().contains("no technical setup formed: 1 markets"))
         assertTrue(diagnostics.topGateSummary().contains("market-data errors: 1"))
     }
 
