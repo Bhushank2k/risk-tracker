@@ -34,14 +34,12 @@ class PrimaryNavigationTest {
 
         assertEquals(destinations.size, destinations.map { it.second }.distinct().size)
         assertEquals(
-            listOf("TRADING & TOOLS", "MARKET INTELLIGENCE", "BUSINESS & TAX", "PERFORMANCE & REPORTS", "EXCHANGE & ACCOUNT", "APP"),
+            listOf("TRADING & TOOLS", "BUSINESS & TAX", "PERFORMANCE & REPORTS", "EXCHANGE & ACCOUNT", "APP"),
             groups.map { it.first }
         )
-        val marketIntelligence = groups.first { it.first == "MARKET INTELLIGENCE" }.second
-        assertEquals(
-            listOf("Coin Explosion Radar" to 32, "Market Activity Lab" to 35, "Stored Signal Replay" to 39),
-            marketIntelligence
-        )
+        val retiredDestinations = setOf(32, 34, 35, 39)
+        org.junit.Assert.assertTrue(destinations.none { it.second in retiredDestinations })
+        org.junit.Assert.assertTrue(destinations.none { it.first in setOf("Best Opportunities", "Coin Explosion Radar", "Market Activity Lab", "Stored Signal Replay") })
     }
 
     @Test fun exploreDoesNotDuplicatePrimaryNavigationRoutes() {
