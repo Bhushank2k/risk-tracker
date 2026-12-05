@@ -60,8 +60,10 @@ import kotlin.math.min
     trendStrengthConfirmed: Boolean = false
 ): Boolean {
 
+    // Volume, momentum, structure and ADX are supporting confluence inputs;
+    // only hard safety gates, entry confirmation and the balanced score decide READY.
     return liquid && geometry && rewardRisk && funding && volatility &&
-        notExtended && volume && momentum && entryConfirmed && score >= 70
+        notExtended && entryConfirmed && score >= 70
 }
 
  fun isTradeIdeaHorizonSupported(horizon: String): Boolean = horizon in setOf("Scalp", "Intraday", "Swing")
