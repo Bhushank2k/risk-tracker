@@ -1613,7 +1613,8 @@ private fun DailyTradeIdeasFeedScreen() {
                         Text("Background market scans run about every 15 minutes when Android allows. Alerts only · no orders are placed.",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         HorizontalDivider()
-                        Text("Last scan diagnostics", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Gate-by-gate scan rejection report", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Counts are per evaluated strategy plan, not unique symbols. Failed gates are separate from unavailable data; markets with no formed setup are counted separately.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
