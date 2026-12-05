@@ -111,6 +111,7 @@ private fun pageIcon(destination: Int): ImageVector = when (destination) {
     37 -> Icons.Filled.Security
     38 -> Icons.Filled.AccountBalanceWallet
     39 -> Icons.Filled.ShowChart
+    40 -> Icons.Filled.ShowChart
     else -> Icons.Filled.Apps
 }
 
@@ -243,9 +244,9 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 }
             }
         }
-        if (tab == 1 && credentialsAvailable) {
+        if ((tab == 1 || tab == 40) && credentialsAvailable) {
             // A background WorkManager run may have updated disk while this Activity was alive.
-            // Always reload persisted fills on entering History, even when a new API request is throttled.
+            // Reload persisted fills on entering History or Analytics, even when a new API request is throttled.
             exchangeFills = BinanceAutoJournalStore.load(context)
             exchangeSyncStatus = BinanceAutoJournalStore.syncStatus(context)
             val lastAttempt = exchangeSyncStatus.lastAttempt
@@ -287,6 +288,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 36 -> "Forecasts & Market Regime"
                 37 -> "Daily Target & Risk"
                 38 -> "India Business Tax Center"
+                40 -> "Trading Analytics"
                 else -> "Explore"
             }
 
@@ -455,7 +457,8 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                     entries = it
                     store.saveEntries(it)
                 }
-                1 -> TradeJournalScreen(exchangeFills, exchangeSyncStatus, entries, trades, importedPnl)
+                1 -> TradeJournalScreen(exchangeFills)
+                40 -> TradingAnalyticsScreen(exchangeFills, exchangeSyncStatus, entries, trades, importedPnl)
                 2 -> CombinedTradingCalculatorScreen(
                     input = input,
                     accountEquity = BinanceAccountSnapshotStore(context).load()?.let { it.spot.valueUsdt + it.futures.totalEquity },
