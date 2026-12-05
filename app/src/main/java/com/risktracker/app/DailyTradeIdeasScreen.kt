@@ -1353,7 +1353,7 @@ private fun DailyTradeIdeasFeedScreen() {
         return tracked
     }
     var scanHealth by remember { mutableStateOf(TradeIdeaScanHealthStore.load(context)) }
-    var filter by remember { mutableStateOf("Ready") }
+    var filter by remember { mutableStateOf("All") }
     var horizonFilter by remember { mutableStateOf("All") }
     var riskSettings by remember { mutableStateOf(EntryRiskSettingsStore.load(context)) }
     val density = "Compact"
@@ -1634,7 +1634,7 @@ private fun DailyTradeIdeasFeedScreen() {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("READY setups only", style = MaterialTheme.typography.labelLarge,
+                    Text("All scanner candidates", style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                     Text("$readyCount available", style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
