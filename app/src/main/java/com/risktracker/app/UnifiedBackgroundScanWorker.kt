@@ -138,6 +138,9 @@ class UnifiedBackgroundScanWorker(
             false
         }
 
+        // Keep immutable signal replay history within the selected retention window.
+        PerformanceSettingsStore.pruneSignalHistory(app)
+
         // Retry if either pipeline failed; each pipeline has already recorded its
         // own status and any successful pipeline has persisted its fresh results.
         return if (tradeIdeasSucceeded && smcSucceeded) Result.success() else Result.retry()
