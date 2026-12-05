@@ -86,8 +86,8 @@ class QuickScanPolicyTest {
         assertEquals("SHORT", down.side)
         assertFalse(up.entryTriggered)
         assertFalse(down.entryTriggered)
-        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(up).tier)
-        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(down).tier)
+        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(up, snapshotAgeMs = 0L).tier)
+        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(down, snapshotAgeMs = 0L).tier)
         assertTrue(up.warning.contains("WATCH ONLY"))
     }
 
