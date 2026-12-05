@@ -504,10 +504,8 @@ private fun ExploreScreen(
 ) {
     val categoryAccents = mapOf(
         "TRADING & TOOLS" to Color(0xFF2874DC),
-        "MARKET INTELLIGENCE" to Color(0xFF159B68),
-        "RESEARCH" to Color(0xFF9254D1),
-        "PERFORMANCE & REPORTS" to Color(0xFF9254D1),
         "EXCHANGE & ACCOUNT" to Color(0xFFDB8730),
+        "OPTIONAL & REPORTS" to Color(0xFF9254D1),
         "APP" to Color(0xFFD45B83)
     )
     LazyColumn(
@@ -517,7 +515,8 @@ private fun ExploreScreen(
     ) {
         item {
             Text(
-                "Tools & account services",
+                "Trading workflow: Market → Signals → Risk → Live positions → History",
+
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -637,7 +636,11 @@ private fun ExploreToolCard(
     onClick: () -> Unit
 ) {
     val accent = if (destination == 16) Color(0xFF2874DC) else Color(0xFFDB8730)
-    val subtitle = if (destination == 16) "Orders & exposure" else "Position & leverage"
+    val subtitle = when (destination) {
+        16 -> "Orders & exposure"
+        2 -> "Position & leverage"
+        else -> "Exchange connection & imports"
+    }
     Card(
         onClick = onClick,
         modifier = modifier.heightIn(min = 76.dp),
