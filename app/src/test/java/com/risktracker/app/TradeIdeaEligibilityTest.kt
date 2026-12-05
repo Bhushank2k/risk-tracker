@@ -315,6 +315,14 @@ class TradeIdeaEligibilityTest {
         assertTrue(result.checks.any { it.label.startsWith("1H context aligned") && it.passed == true })
     }
     @Test
+    fun unknownSnapshotAgeBlocksEntry() {
+        val result = com.risktracker.app.evaluateTradeIdeaEligibility(idea(), snapshotAgeMs = -1L)
+        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
+        assertTrue(result.hardGateBlocked)
+        assertTrue(result.checks.any { it.label == "Market snapshot fresh" && it.passed == false })
+    }
+
+    @Test
     fun expiredSnapshotBlocksEntry() {
         val result = evaluateTradeIdeaEligibility(idea(), snapshotAgeMs = 61 * 60_000L)
         assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
