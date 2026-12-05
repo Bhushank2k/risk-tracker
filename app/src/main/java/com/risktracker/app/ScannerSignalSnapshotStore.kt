@@ -39,6 +39,14 @@ internal object ScannerSignalSnapshotStore {
         return decode(prefs.getString(KEY_ROWS, "[]")).takeLast(safeLimit)
     }
 
+    @Synchronized
+    fun pruneOlderThan(context: Context, cutoffMillis: Long) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val retained = decode(prefs.getString(KEY_ROWS, "[]"))
+            .filter { it.capturedAt >= cutoffMillis }
+        prefs.edit().putString(KEY_ROWS, encode(retained).toString()).apply()
+    }
+
     fun count(context: Context): Int = load(context, MAX_LIMIT).size
 
     fun updatedAt(context: Context): Long = context.applicationContext
