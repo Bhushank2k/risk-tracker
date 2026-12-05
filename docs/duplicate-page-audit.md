@@ -19,9 +19,10 @@
 
 ## Safe changes applied in navigation cleanup
 
-- Binance Sync already embeds `BinanceSyncHealthSection`; legacy route 18 now redirects to route 6 rather than exposing a second entry point to the same screen.
+- Binance Sync already embeds `BinanceSyncHealthSection`; legacy route 18 is normalized to canonical route 6 before rendering, so it cannot instantiate a second copy of the screen.
 - Route 34 now opens the existing `BestOpportunitiesScreen` instead of rendering the same `TradeIdeasHubScreen` as route 21. Best Opportunities is added to the Market Intelligence Explore group.
-- No scanner engine, worker, store, route ID, persisted record or risk rule is deleted. Legacy route IDs remain compatible.
+- Removed the duplicate route-18 screen branch; legacy route 18 remains compatible by resolving to canonical route 6.
+- No scanner engine, worker, store, persisted record or risk rule is deleted. Legacy route IDs remain compatible.
 
 ## Safe changes in this PR
 
