@@ -58,7 +58,7 @@ internal object TradeIdeaPaperJournal {
         save(context, rows)
     }
 
-    fun recordPartial(context: Context, symbol: String, partialR: Double = 0.75, strategyKey: String = "") {
+    fun recordPartial(context: Context, symbol: String, partialR: Double = 1.0, strategyKey: String = "") {
         val rows = history(context)
         for (i in rows.length() - 1 downTo 0) {
             val row = rows.optJSONObject(i) ?: continue
@@ -83,7 +83,7 @@ internal object TradeIdeaPaperJournal {
             val rawR = if (side == "LONG") (exitPrice - entry) / risk else (entry - exitPrice) / risk
             val partialR = row.optDouble("partialR", 0.0)
             val rMultiple = when {
-                outcome == "TARGET2" -> 2.0
+                outcome == "TARGET2" -> 2.5
                 partialR != 0.0 -> partialR + rawR * 0.5
                 else -> rawR
             }
