@@ -1051,6 +1051,65 @@ fun MoreScreen(store: Store, entries: List<PnlEntry>, trades: List<TradeEntry>, 
                 }, modifier = Modifier.fillMaxWidth()) { Text("Apply Quick Setup profile") }
             }
         }
+        val performanceSettings = remember { mutableStateOf(PerformanceSettingsStore.load(context)) }
+        fun savePerformanceSettings(updated: PerformanceSettings) {
+            PerformanceSettingsStore.save(context, updated)
+            performanceSettings.value = updated
+            UnifiedBackgroundScanScheduler.schedule(context)
+            backupMessage = "Performance settings saved. Signal rules and existing active signals are unchanged."
+        }
+        HorizontalDivider()
+        Text("Performance mode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        RiskCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Choose resource usage", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        PerformanceSettingsStore.MODE_BALANCED to "Balanced",
+                        PerformanceSettingsStore.MODE_LIGHTWEIGHT to "Light",
+                        PerformanceSettingsStore.MODE_BATTERY_SAVER to "Battery"
+                    ).forEach { (value, label) ->
+                        FilterChip(
+                            selected = performanceSettings.value.mode == value,
+                            onClick = { savePerformanceSettings(performanceSettings.value.copy(mode = value)) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                Text("Background scan interval", style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(15, 30, 60).forEach { minutes ->
+                        FilterChip(
+                            selected = performanceSettings.value.refreshIntervalMinutes == minutes,
+                            onClick = { savePerformanceSettings(performanceSettings.value.copy(refreshIntervalMinutes = minutes)) },
+                            label = { Text("${minutes}m") }
+                        )
+                    }
+                }
+                Text("Signal history retention", style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(7, 30, 90).forEach { days ->
+                        FilterChip(
+                            selected = performanceSettings.value.signalHistoryDays == days,
+                            onClick = { savePerformanceSettings(performanceSettings.value.copy(signalHistoryDays = days)) },
+                            label = { Text("${days}d") }
+                        )
+                    }
+                }
+                val effectiveMinutes = performanceSettings.value.effectiveRefreshIntervalMinutes
+                Text(
+                    "Effective background scan cadence: every ${effectiveMinutes} minutes. " +
+                        "Light mode enforces at least 30 minutes; Battery mode enforces at least 60 minutes.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "This only changes scan scheduling and old signal-history cleanup. Indicator calculations, signal scores, confirmation gates, risk checks, active signal caches and trading features remain unchanged.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Text("Risk limits", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(dailyLimit, { dailyLimit = it }, label = { Text("Maximum daily loss (USD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         OutlinedTextField(tradeLimit, { tradeLimit = it }, label = { Text("Maximum planned risk per trade (USD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
