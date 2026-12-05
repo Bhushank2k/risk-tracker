@@ -1264,8 +1264,8 @@ internal object BinanceMarketScanner {
             ("Stop-loss beyond recent $executionInterval swing " + (if (isLong) "low" else "high")) to stopAligned,
             ("Target 1 minimum 1:2.0 estimated net risk/reward (" + "%.2f".format(Locale.US, netR) + "R net)") to (netR.isFinite() && netR >= 2.0)
         )
-        // The second-stage 15m profile is additive: discovery candidates remain visible,
-        // but Intraday READY requires all six completed-15m confirmation checks.
+        // The second-stage 15m profile is additive confidence evidence. Its six
+        // completed-candle checks are displayed for diagnostics, not used as safety gates.
         val fifteenMinuteChecks = if (plan.horizon.startsWith("Intraday", true))
             FifteenMinuteConfirmationEngine.evaluate(setupRows, plan.side).checks()
         else emptyList()
