@@ -2,7 +2,8 @@ package com.risktracker.app
 
 /**
  * Single source of truth for secondary destinations shown in Explore.
- * Keep destination IDs stable for compatibility with screen routing.
+ * Retired destinations are intentionally excluded; stable IDs remain reserved
+ * so stale notifications/deep links can be redirected by the screen router.
  */
 internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
     listOf(
@@ -11,10 +12,7 @@ internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
             "Position & leverage calculator" to 2
         ),
         "MARKET INTELLIGENCE" to listOf(
-            "Signals" to 21,
-            "Coin Explosion Radar" to 32,
-            "Market Activity Lab" to 35,
-            "Stored Signal Replay" to 39
+            "Signals" to 21
         ),
         "BUSINESS & TAX" to listOf(
             "India Business Tax Center" to 38,
