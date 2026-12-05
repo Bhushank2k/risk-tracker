@@ -55,6 +55,23 @@ class ScanGateDiagnosticsTest {
     }
 
     @Test
+    fun defaultSummaryIncludesMoreThanThreeGateReasons() {
+        val diagnostics = ScanGateDiagnostics(
+            evaluatedPlans = 8,
+            failedChecks = linkedMapOf(
+                "Spread" to 8,
+                "Depth" to 7,
+                "Funding" to 6,
+                "Stop geometry" to 5
+            )
+        )
+        val summary = diagnostics.topGateSummary()
+        assertTrue(summary.contains("evaluated plans: 8"))
+        assertTrue(summary.contains("Stop geometry: 5"))
+        assertTrue(summary.contains("count per plan"))
+    }
+
+    @Test
     fun emptyInputDoesNotChangeCounts() {
         val initial = ScanGateDiagnostics().record(listOf(idea(setOf(TradeIdeaRiskCode.INVALID_STOP))))
         assertEquals(initial, initial.record(emptyList()))
