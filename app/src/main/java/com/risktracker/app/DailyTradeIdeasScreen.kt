@@ -2433,7 +2433,7 @@ private fun TradeIdeaCard(
             } else if (stage == TradeIdeaStage.WAIT_CONFIRMATION) {
                 Text("Wait for the strategy-specific entry trigger; see Setup details for confirmation requirements.", style = MaterialTheme.typography.bodySmall)
             } else {
-                val expired = snapshotAgeMs > 0L && snapshotAgeMs > ideaMaxAgeMs(idea)
+                val expired = snapshotAgeMs < 0L || snapshotAgeMs > ideaMaxAgeMs(idea)
                 Text(if (expired) "This signal has expired. Refresh the market scan before considering it."
                     else if (idea.side == "WAIT") "Trend, momentum and liquidity filters are not aligned. No entry is permitted."
                     else "The risk plan failed validation or has a blocking warning: " + idea.warning,
