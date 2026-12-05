@@ -1787,7 +1787,7 @@ private fun biasSupportsSide(bias: String, side: String): Boolean {
 }
 
 /** Advisory entry timing layer. It never overrides scanner qualification or risk gates. */
-private fun buildEntryGuidance(idea: TradeIdea, snapshotAgeMs: Long = 0L): EntryGuidance {
+private fun buildEntryGuidance(idea: TradeIdea, snapshotAgeMs: Long = -1L): EntryGuidance {
     val longSide = idea.side == "LONG"
     val isScalp = idea.horizon.startsWith("Scalp", ignoreCase = true)
     val isSwing = idea.horizon.startsWith("Swing", ignoreCase = true)
@@ -2052,8 +2052,8 @@ private fun ideaMaxAgeMs(idea: TradeIdea): Long = when {
     else -> 60 * 60_000L
 }
 
-private fun tradeIdeaStage(idea: TradeIdea, tracked: Boolean, snapshotAgeMs: Long = 0L): TradeIdeaStage {
-    val expired = snapshotAgeMs > 0L && snapshotAgeMs > ideaMaxAgeMs(idea)
+private fun tradeIdeaStage(idea: TradeIdea, tracked: Boolean, snapshotAgeMs: Long = -1L): TradeIdeaStage {
+    val expired = snapshotAgeMs < 0L || snapshotAgeMs > ideaMaxAgeMs(idea)
     val invalidRisk = idea.side == "WAIT" || !tradeIdeaRiskValid(idea)
     val stopHit = idea.side in listOf("LONG", "SHORT") && livePriceInvalidatesPlan(idea)
     if (tracked) return when {
