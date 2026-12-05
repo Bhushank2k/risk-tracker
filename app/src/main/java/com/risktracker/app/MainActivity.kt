@@ -255,7 +255,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
             }
         }
     }
-    val titles = listOf("Market", "Ideas", "History", "Explore")
+    val titles = listOf("Market", "Signals", "History", "Explore")
     val icons = listOf(Icons.Filled.Dashboard, Icons.Filled.Lightbulb, Icons.Filled.History, Icons.Filled.Apps)
     // Keep the bottom bar focused on the remaining core destinations; specialist tools live in Explore.
     // Destination indices map to the existing screen router below.
@@ -277,7 +277,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 16 -> "Live Trades"
                 17 -> "Account Activity"
                 18 -> "Binance Sync"
-                21 -> "Trade Ideas"
+                21 -> "Signals"
                 23 -> "P&L Calendar"
                 29 -> "Explore"
                 32 -> "Coin Explosion Radar"
