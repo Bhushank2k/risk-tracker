@@ -1,9 +1,9 @@
 package com.risktracker.app
 
 /**
- * Single source of truth for secondary destinations shown in Explore.
- * Retired destinations are intentionally excluded; stable IDs remain reserved
- * so stale notifications/deep links can be redirected by the screen router.
+ * Trading-first Explore structure.
+ * Core execution tools are listed first; reporting and tax tools remain available
+ * without competing with the primary trading workflow.
  */
 internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
     listOf(
@@ -11,21 +11,16 @@ internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
             "Live positions & orders" to 16,
             "Position & leverage calculator" to 2
         ),
-        "MARKET INTELLIGENCE" to listOf(
-            "Signals" to 21
-        ),
-        "BUSINESS & TAX" to listOf(
-            "India Business Tax Center" to 38,
-            "Crypto tax report" to 9
-        ),
-        "PERFORMANCE & REPORTS" to listOf(
-            "Automatic daily target & risk" to 37,
-            "Forecasts & Market Regime" to 36,
-            "P&L Calendar" to 23
-        ),
         "EXCHANGE & ACCOUNT" to listOf(
             "Binance Sync & imports" to 6,
             "Account activity & statements" to 17
+        ),
+        "OPTIONAL & REPORTS" to listOf(
+            "Automatic daily target & risk" to 37,
+            "Forecasts & Market Regime" to 36,
+            "P&L Calendar" to 23,
+            "India Business Tax Center" to 38,
+            "Crypto tax report" to 9
         ),
         "APP" to listOf(
             "Settings" to 7,
