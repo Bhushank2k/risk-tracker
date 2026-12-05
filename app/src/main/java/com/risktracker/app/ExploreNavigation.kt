@@ -13,7 +13,8 @@ internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
         ),
         "EXCHANGE & ACCOUNT" to listOf(
             "Binance Sync & imports" to 6,
-            "Account activity & statements" to 17
+            "Account activity & statements" to 17,
+            "Trading analytics" to 40
         ),
         "OPTIONAL & REPORTS" to listOf(
             "Automatic daily target & risk" to 37,
