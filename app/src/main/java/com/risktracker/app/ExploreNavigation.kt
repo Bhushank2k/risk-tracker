@@ -11,8 +11,7 @@ internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
             "Position & leverage calculator" to 2
         ),
         "MARKET INTELLIGENCE" to listOf(
-            "Best Opportunities" to 34,
-            "Unified SMC Signals" to 33,
+            "Signals" to 21,
             "Coin Explosion Radar" to 32,
             "Market Activity Lab" to 35,
             "Stored Signal Replay" to 39
