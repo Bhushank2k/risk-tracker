@@ -8,11 +8,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** Unified Signals workspace for strategy ideas, cross-scanner checks and SMC research. */
+/** Signals workspace: generated ideas and the unified SMC signal view. */
 @Composable
 internal fun TradeIdeasHubScreen(onOpenSmc: () -> Unit = {}) {
     var selected by remember { mutableStateOf("Ideas") }
-    val tabs = listOf("Ideas", "Cross-Scanner", "SMC", "Backtest")
+    val tabs = listOf("Ideas", "SMC")
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -29,24 +29,16 @@ internal fun TradeIdeasHubScreen(onOpenSmc: () -> Unit = {}) {
             }
         }
         Text(
-            when (selected) {
-                "Ideas" -> "Daily strategy setups and execution checks"
-                "Cross-Scanner" -> "Trade Ideas validated against Core and Advanced SMC"
-                "SMC" -> "Unified market-structure signals from Core and Advanced SMC"
-                else -> "Compare historical signal policies and outcomes"
-            },
+            if (selected == "Ideas") "Daily strategy setups and execution checks"
+            else "Unified market-structure signals from Core and Advanced SMC",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
         )
-        when (selected) {
-            "Ideas" -> DailyTradeIdeasScreen()
-            "Cross-Scanner" -> BestOpportunitiesScreen(
-                onOpenTradeIdeas = { selected = "Ideas" },
-                onOpenSmc = { selected = "SMC" }
-            )
-            "SMC" -> UnifiedSMCSignalsScreen(onOpenTradeIdeas = { selected = "Ideas" })
-            else -> SignalPolicyComparisonScreen()
+        if (selected == "Ideas") {
+            DailyTradeIdeasScreen()
+        } else {
+            UnifiedSMCSignalsScreen(onOpenTradeIdeas = { selected = "Ideas" })
         }
     }
 }
