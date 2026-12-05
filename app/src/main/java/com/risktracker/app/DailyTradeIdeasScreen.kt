@@ -2655,7 +2655,7 @@ private fun HistoricalOutcomePanel(idea: TradeIdea) {
                 Text("Not enough data for a reliable estimate. At least 30 samples are required.",
                     style = MaterialTheme.typography.labelSmall, color = secondary)
             }
-            Text("Based on closed-candle replay, not live fills. Fees, funding, spread and slippage may reduce real results.",
+            Text("Closed-candle replay, not live fills. Historical spread, order-book depth and funding eligibility gates are unavailable, so this is not a full live-filter simulation. Fees and slippage can also change results.",
                 style = MaterialTheme.typography.labelSmall, color = secondary)
         }
     }
