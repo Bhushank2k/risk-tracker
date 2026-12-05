@@ -39,7 +39,7 @@ object UnifiedBackgroundScanScheduler {
             "${SMC_WORK}_startup"
         ).forEach(workManager::cancelUniqueWork)
 
-        val periodic = PeriodicWorkRequestBuilder<UnifiedBackgroundScanWorker>(15, TimeUnit.MINUTES)
+        val settings = PerformanceSettingsStore.load(app)\n        val refreshMinutes = settings.effectiveRefreshIntervalMinutes.toLong()\n        PerformanceSettingsStore.pruneSignalHistory(app)\n\n        val periodic = PeriodicWorkRequestBuilder<UnifiedBackgroundScanWorker>(refreshMinutes, TimeUnit.MINUTES)
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
             .build()
@@ -52,7 +52,7 @@ object UnifiedBackgroundScanScheduler {
         // Refresh if either pipeline lacks a recent successful snapshot. WorkManager unique work
         // prevents duplicate startup requests while one is pending and recovers after cancellation.
         val now = System.currentTimeMillis()
-        val staleAfterMs = TimeUnit.MINUTES.toMillis(15)
+        val staleAfterMs = TimeUnit.MINUTES.toMillis(refreshMinutes)
         val smcUpdatedAt = SMCScanStateStore.resultsUpdatedAt(app)
         val tradeIdeasUpdatedAt = TradeIdeaScanHealthStore.load(app).lastSuccessAt
         val smcIsFresh = smcUpdatedAt > 0L && now >= smcUpdatedAt && now - smcUpdatedAt < staleAfterMs
