@@ -227,7 +227,14 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
                 score = x.score, entryLow = x.entryLow, entryHigh = x.entryHigh,
                 stop = x.stop, target = x.target1, rewardRisk = x.rewardRisk,
                 source = "Advanced SMC", pattern = x.signalType, status = x.status,
-                explanation = x.explanation + "\n" + x.confirmation,
+                explanation = listOfNotNull(
+                    x.explanation,
+                    x.confirmation,
+                    x.btcBias?.let { "BTC EMA bias: $it (context, not a direction guarantee)" },
+                    x.adx?.let { "ADX: ${"%.1f".format(Locale.US, it)}" },
+                    x.atrPct?.let { "ATR: ${"%.2f".format(Locale.US, it)}%" },
+                    x.relativeVolume?.let { "Relative volume: ${"%.2f".format(Locale.US, it)}x" }
+                ).joinToString("\n"),
                 detectedAt = x.detectedAt
             )
         }
@@ -259,7 +266,36 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text("Unified SMC Signals", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("All active Binance USDT-M perpetuals · Core + Advanced SMC · liquidity checks remain separate", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Core + Advanced patterns · Binance USDT-M perpetuals", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("SMC validation workflow", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("1. Context: check 4H/1H direction and BTC bias before taking a setup. The current screen does not enforce a universal 4H/1H trend-alignment gate.",
+                    style = MaterialTheme.typography.bodySmall)
+                Text("2. Liquidity + structure: look for a sweep/raid followed by BOS or a clear structure shift.",
+                    style = MaterialTheme.typography.bodySmall)
+                Text("3. Displacement + zone: inspect the impulse and the OB/FVG, IFVG or breaker zone identified by the signal.",
+                    style = MaterialTheme.typography.bodySmall)
+                Text("4. Retest + rejection: prefer a completed execution-candle retest/rejection. Keep unconfirmed candidates in All, not Confirmed.",
+                    style = MaterialTheme.typography.bodySmall)
+                Text("5. Execution: validate spread, depth, volume, funding, stop and net reward/risk in Trade Ideas. SMC confirmation alone is not READY.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf(
+                "CONFIRMED" to confirmedRows.size,
+                "WAITING" to (rows.size - confirmedRows.size).coerceAtLeast(0),
+                "CONFLUENCE" to rows.count { it.sources.size > 1 }
+            ).forEach { (label, value) ->
+                Card(Modifier.weight(1f)) {
+                    Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(value.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
         Button(
@@ -302,9 +338,9 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
         Text("Core SMC: ${coreAgeMs.unifiedFreshnessLabel()} · Advanced SMC: ${advancedAgeMs.unifiedFreshnessLabel()}",
             color = if (coreAgeMs > 15L * 60L * 1000L || advancedAgeMs > 15L * 60L * 1000L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-        Text("${confirmedRows.size} confirmed patterns · ${visible.size} shown · ${rows.count { it.sources.size > 1 }} confluence matches",
+        Text("${rows.size} candidates · ${visible.size} shown · ${confirmedRows.size} retest-confirmed",
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-        Text("Confirmed means candle-pattern confirmation only. READY TO ENTER requires the separate live execution/risk checks in Trade Ideas.",
+        Text("Confirmed means the engine detected its pattern/retest confirmation. Higher-timeframe alignment is a context check; READY TO ENTER still requires separate live execution/risk checks in Trade Ideas.",
             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -346,7 +382,11 @@ internal fun UnifiedSMCSignalsScreen(onOpenTradeIdeas: () -> Unit = {}) {
                     TextButton(onClick = { expanded = if (open) null else row.id }, contentPadding = PaddingValues(0.dp)) {
                         Text(if (open) "Hide reasoning" else "Show reasoning")
                     }
-                    if (open) Text(row.explanation, style = MaterialTheme.typography.bodySmall)
+                    if (open) {
+                        HorizontalDivider()
+                        Text("Pattern evidence & market context", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(row.explanation, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         }
