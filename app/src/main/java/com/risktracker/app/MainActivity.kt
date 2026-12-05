@@ -226,7 +226,10 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
     // Compatibility routes converge on their canonical owner screens.
     // Route 18 was a second entry to Binance Sync; route 34 is Best Opportunities.
     LaunchedEffect(tab) {
-        if (tab == 18) tab = 6
+        when (tab) {
+            18 -> tab = 6
+            32, 34, 35, 39 -> tab = 21
+        }
     }
     LaunchedEffect(tab) {
         val credentialsAvailable = BinanceCredentialStore(context).read() != null
@@ -280,14 +283,10 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 21 -> "Signals"
                 23 -> "P&L Calendar"
                 29 -> "Explore"
-                32 -> "Coin Explosion Radar"
                 33 -> "Unified SMC Signals"
-                34 -> "Best Opportunities"
-                35 -> "Market Activity Lab"
                 36 -> "Forecasts & Market Regime"
                 37 -> "Daily Target & Risk"
                 38 -> "India Business Tax Center"
-                39 -> "Stored Signal Replay"
                 else -> "Explore"
             }
 
@@ -473,14 +472,10 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 21 -> TradeIdeasHubScreen(onOpenSmc = { tab = 33 })
                 23 -> PnlCalendarScreen(trades, exchangeFills, importedPnl)
                 29 -> ExploreScreen(menuGroups, onNavigate = { tab = it })
-                32 -> CoinExplosionRadarScreen()
                 33 -> UnifiedSMCSignalsScreen(onOpenTradeIdeas = { tab = 21 })
-                34 -> BestOpportunitiesScreen(onOpenTradeIdeas = { tab = 21 }, onOpenSmc = { tab = 33 })
-                35 -> MarketActivityLabScreen()
                 36 -> TradingIntelligenceScreen(entries, trades, importedPnl, store.maxDailyLoss)
                 37 -> DailyTargetRiskScreen(entries, trades, exchangeFills)
                 38 -> IndiaBusinessTaxCenterScreen(CryptoTaxHistory.load(context), onNavigate = { tab = it })
-                39 -> StoredSignalReplayScreen()
                 else -> MoreScreen(store, entries, trades, themeMode, onThemeModeChange,
                     onRestore = { pair ->
                         entries = pair.first
