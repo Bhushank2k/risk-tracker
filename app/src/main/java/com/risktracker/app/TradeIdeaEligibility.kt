@@ -222,7 +222,9 @@ internal fun evaluateTradeIdeaEligibility(
         knownUnsafe -> TradeIdeaSignalTier.AVOID
         developing -> TradeIdeaSignalTier.DEVELOPING
         idea.score >= 30 || moverCandidate -> TradeIdeaSignalTier.WATCH
-        else -> TradeIdeaSignalTier.AVOID
+        // A technically formed but low-scoring plan is still a WATCH candidate.
+        // Reserve AVOID for confirmed unsafe/invalidating conditions above.
+        else -> TradeIdeaSignalTier.WATCH
     }
     val tierReason = when {
         state == TradeIdeaEligibilityState.WAIT && executionOpposes && !(isCountertrendReversal && confirmation == true && idea.entryTriggered) -> reason
