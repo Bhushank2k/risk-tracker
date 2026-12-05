@@ -1,61 +1,58 @@
 # Risk Tracker — Information Architecture
 
-Use one authoritative screen for each kind of information. Other screens may show a compact summary, but should link to the owner screen for full detail.
+The app is organized around a trading-first workflow. Keep one authoritative screen for each kind of information and avoid presenting optional reporting tools as core trading actions.
 
 ## Primary navigation
 
-The bottom navigation has four destinations. Keep these stable unless a separately reviewed navigation migration is approved:
+The bottom navigation has four stable destinations:
 
-- **Market Overview** — portfolio snapshot and current account context.
-- **Daily Trade Ideas** — generated market setups and their tracking/validation workflow.
+- **Market Overview** — portfolio snapshot, BTC/market context and current account state.
+- **Signals** — generated trade ideas and the SMC view in one destination.
 - **Trade History** — execution and position-cycle history.
-- **Explore** — specialist tools, exchange/account services, reports and app settings.
+- **Explore** — execution tools, exchange services, optional reports and app settings.
 
-Explore is a destination in the bottom navigation. Its current groups are:
+## Core trading workflow
 
-| Group | Destinations |
-|---|---|
-| Trading & Tools | Live positions & orders; Position & leverage calculator |
-| Market Intelligence | Best Opportunities; Unified SMC Signals; Coin Explosion Radar |
-| Research | Market Activity Lab; Stored Signal Replay |
-| Performance & Reports | P&L Calendar; Crypto Tax Report |
-| Exchange & Account | Binance Sync & imports (includes Sync Health diagnostics); Account activity & statements |
-| App | Settings; About Risk Tracker |
+1. **Market Overview** — establish broad market direction and account context.
+2. **Signals** — discover a setup in Ideas and validate market structure in SMC.
+3. **Risk Calculator** — determine position size, stop-loss, target, leverage and risk/reward before entry.
+4. **Live Positions & Orders** — monitor exposure and manage open trades.
+5. **Trade History** — review completed trades and execution outcomes.
+6. **Binance Sync** — keep exchange fills and account data current for monitoring and review.
 
-Keep existing destination IDs stable while consolidating presentation. A navigation label or grouping change must not silently change a destination's meaning.
+## Explore organization
 
-Best Opportunities is a secondary Explore destination (route 34) that combines Daily Trade Ideas with Core/Advanced SMC confirmation, freshness, conflict and execution-validation context. Route 34 now opens BestOpportunitiesScreen; route 21 remains the dedicated Daily Trade Ideas workflow. It is a cross-scanner decision view, not a duplicate of the Daily Trade Ideas list. Unified SMC Signals (route 33) presents Core and Advanced SMC results from the unified scan workflow; Coin Explosion Radar (route 32) remains a separate discovery engine. These screens can link to Daily Trade Ideas (route 21) without creating another scan lifecycle. The four primary bottom-navigation destinations remain unchanged.
+| Group | Destinations | Purpose |
+|---|---|---|
+| Trading & Tools | Live positions & orders; Position & leverage calculator | Immediate execution and pre-trade risk tasks |
+| Exchange & Account | Binance Sync & imports; Account activity & statements | Exchange connectivity and source records |
+| Optional & Reports | Automatic daily target & risk; Forecasts & Market Regime; P&L Calendar; India Business Tax Center; Crypto tax report | Supporting analysis, performance review and compliance |
+| App | Settings; About Risk Tracker | App configuration and information |
+
+Signals is already a primary destination, so it must not be duplicated in Explore. The Signals screen owns both Ideas and SMC entry points. Route IDs remain stable; legacy destinations that were retired from the UI continue to redirect to the canonical Signals destination where compatibility requires it.
 
 ## Screen and data ownership
 
-| Screen / capability | Owns | May summarize | Avoid repeating |
-|---|---|---|---|
-| Market Overview | Current account snapshot, daily P&L context and headline risk | Recent activity and recorded performance | Full trade history, import diagnostics |
-| Daily Trade Ideas | Generated setups, entry/stop/target context, validation and tracking | Scan freshness and tracked-idea status | Portfolio accounting and journal history; cross-scanner ranking belongs to Best Opportunities |
-| Best Opportunities | Cross-scanner ranking of Daily Trade Ideas with Core/Advanced SMC confirmation, conflict/freshness state and execution checks | Candidate counts and concise scanner status | A second scan lifecycle or replacement for the full Daily Trade Ideas workflow |
-| Unified SMC workspace | Core and Advanced SMC candidate presentation from the unified scan result | Candidate counts and scan freshness | A second independent SMC scan lifecycle |
-| Trade History / Journal | Binance executions and grouped position cycles; retained manual records where applicable | Realized result per trade, entries/exits and fees | Portfolio totals and aggregate performance dashboards |
-| P&L Calendar | Daily realized-P&L presentation with source distinctions | Manual and Binance daily totals | A second trade ledger or blended source assumptions |
-| Binance Sync | Credentials, connection tests, sync controls and import workflows | Current sync state | Full journal or tax calculations |
-| Sync Health | Sync freshness and operational diagnostics | Last attempt/result | A second connection setup flow |
-| Account Activity & Statements | Deposits, withdrawals, transfers and statement records | External cash flow by asset | Trading P&L |
-| Crypto Tax Report | Financial-year tax dataset, review and exports | Imported transaction counts and data quality | General portfolio analytics |
-| Coin Explosion Radar | Its own discovery signals and filters | Market observations | Portfolio or account records |
-| Market Activity Lab (route 35) | Public futures candle research, indicator scoring and historical replay | Market activity observations and source freshness | Account sync and trade journal records |
-| Risk tools | User inputs, limits, scenarios and calculated risk | Relevant account equity where available | Duplicated portfolio dashboards |
+| Screen / capability | Owns | Avoid repeating |
+|---|---|---|
+| Market Overview | Current account snapshot, market context and headline risk | Full trade history and import diagnostics |
+| Signals | Generated setups, entry/stop/target context, validation and SMC presentation | Portfolio accounting and journal history |
+| Risk Calculator | User inputs, position sizing, leverage scenarios and risk calculations | A second portfolio dashboard |
+| Live Positions & Orders | Current open positions, orders and exposure | Completed trade ledger |
+| Trade History / Journal | Exchange executions and grouped position cycles | Portfolio totals and aggregate performance dashboards |
+| Binance Sync | Credentials, connection tests, sync controls and import workflows | Full journal or tax calculations |
+| Account Activity & Statements | Deposits, withdrawals, transfers and statement records | Trading P&L |
+| Optional reports | Aggregations, forecasts, tax datasets and performance summaries | A second trade ledger or conflicting source assumptions |
 
 ## Consolidation rules
 
 1. Overview is the compact portfolio snapshot; the Journal owns record-level trade history.
-2. Journal records remain the source for execution-level views. Calendar and analytics aggregate records; they do not create another ledger.
-3. Binance Sync owns connection and import controls. Sync Health diagnostics are presented inside Binance Sync. Legacy route 18 redirects to canonical route 6; it is not a second screen.
+2. Signals is the single user-facing destination for Ideas and SMC. Do not add another scanner destination to primary navigation.
+3. Binance Sync owns connection and import controls. Legacy route 18 redirects to canonical route 6.
 4. Account Activity owns external cash flows. Do not silently combine transfers/deposits with trading P&L.
-5. Tax Report and Ledger Audit retain source and completeness caveats adjacent to affected figures.
-6. Core and Advanced SMC should be presented as views/filters over the unified SMC result where the shared data contract supports it. Do not run duplicate scanners merely to preserve separate screens.
-7. Keep Trade Ideas, Best Opportunities and SMC under a coherent Market Intelligence experience, while retaining their distinct responsibilities: generated setups, cross-scanner validation/ranking, and SMC candidate detail.
-8. Market Activity Lab and Coin Explosion Radar are separate research/discovery capabilities until measured overlap and usage justify folding or retiring either one.
-9. Keep destination IDs and compatibility/migration paths stable during navigation cleanup.
-10. Never remove source distinctions, reconciliation warnings, risk gates, historical records or legal/tax qualifications to reduce UI complexity.
+5. Tax and performance reports remain available as secondary tools, not as primary trading steps.
+6. Keep source distinctions, reconciliation warnings, risk gates, historical records and legal/tax qualifications.
+7. Do not add more scanners or dashboards unless they materially improve setup quality, confirmation, risk control or trade management.
 
 ## Retirement policy
 
@@ -77,4 +74,3 @@ An absent direct route in `MainActivity` is not by itself proof that a composabl
 - Prefer dense rows with dividers for histories and breakdowns.
 - Place filters directly above the data they control.
 - Use expandable sections for advanced diagnostics, methodology and historical detail.
-- Keep labels concise; explain values where needed to interpret them or act safely.
