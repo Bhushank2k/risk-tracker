@@ -69,9 +69,9 @@ class TradeIdeaEligibilityTest {
             it.first.startsWith("15M profile")
         })
         val result = evaluateTradeIdeaEligibility(candidate)
-        assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
-        assertEquals(TradeIdeaSignalTier.WATCH, result.tier)
-        assertTrue(result.checks.any { it.label == "15M EMA20/50 alignment" && it.hardGate && it.passed == null })
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
+        assertEquals(TradeIdeaSignalTier.READY, result.tier)
+        assertTrue(result.checks.any { it.label == "15M EMA20/50 alignment (supporting)" && !it.hardGate && it.passed == null })
     }
 
     @Test
@@ -80,8 +80,11 @@ class TradeIdeaEligibilityTest {
             if (it.first == "15M profile breakout + retest close") it.first to false else it
         })
         val result = evaluateTradeIdeaEligibility(candidate)
-        assertEquals(TradeIdeaEligibilityState.AVOID, result.state)
-        assertTrue(result.hardGateBlocked)
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
+        assertFalse(result.hardGateBlocked)
+        assertTrue(result.checks.any {
+            it.label == "15M breakout + retest close (supporting)" && !it.hardGate && it.passed == false
+        })
     }
 
     @Test
