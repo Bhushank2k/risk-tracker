@@ -39,7 +39,11 @@ object UnifiedBackgroundScanScheduler {
             "${SMC_WORK}_startup"
         ).forEach(workManager::cancelUniqueWork)
 
-        val settings = PerformanceSettingsStore.load(app)\n        val refreshMinutes = settings.effectiveRefreshIntervalMinutes.toLong()\n        PerformanceSettingsStore.pruneSignalHistory(app)\n\n        val periodic = PeriodicWorkRequestBuilder<UnifiedBackgroundScanWorker>(refreshMinutes, TimeUnit.MINUTES)
+        val settings = PerformanceSettingsStore.load(app)
+        val refreshMinutes = settings.effectiveRefreshIntervalMinutes.toLong()
+        PerformanceSettingsStore.pruneSignalHistory(app)
+
+        val periodic = PeriodicWorkRequestBuilder<UnifiedBackgroundScanWorker>(refreshMinutes, TimeUnit.MINUTES)
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
             .build()
