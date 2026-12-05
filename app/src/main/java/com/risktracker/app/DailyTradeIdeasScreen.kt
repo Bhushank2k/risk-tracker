@@ -1144,6 +1144,9 @@ internal object BinanceMarketScanner {
             zoneLow, zoneHigh, stop, target, rr, structureText, sweepText, displacementText, zoneText, locationText)
     }
 
+    // Historical replay evaluates the strategy repeatedly across every past candle. Running it
+    // inline for every live candidate multiplies scan work dramatically; keep live discovery
+    // responsive and leave replay to the dedicated backtest/journal flows.
     private fun evaluateModes(
         t: ScanTicker, d1: List<ScanCandle>, h4: List<ScanCandle>, h1: List<ScanCandle>,
         m15: List<ScanCandle>, m5: List<ScanCandle>, m1: List<ScanCandle>,
@@ -1156,19 +1159,19 @@ internal object BinanceMarketScanner {
             ConfluenceScannerV4.evaluate(candles(h1), candles(m15), candles(m5), candles(m1),
                 market, t.quoteVolume, btcBias, "Scalp", btcShock)?.let {
                 buildIdea(t, it, m5, m1, h1, m15, micro, swingMode = false,
-                    trendRows = m15, vwapBars = 288, setupInterval = "5M", executionInterval = "1M", trendInterval = "15M", runBacktest = true)
+                    trendRows = m15, vwapBars = 288, setupInterval = "5M", executionInterval = "1M", trendInterval = "15M", runBacktest = false)
             } else null
         val intraday = if (scanTimeframesFresh("Intraday", d1, h4, h1, m15, m5, m1, now))
             ConfluenceScannerV4.evaluate(candles(h4), candles(h1), candles(m15), candles(m5),
                 market, t.quoteVolume, btcBias, "Intraday", btcShock)?.let {
                 buildIdea(t, it, m15, m5, h4, h1, micro, swingMode = false,
-                    trendRows = h1, vwapBars = 96, setupInterval = "15M", executionInterval = "5M", trendInterval = "1H", runBacktest = true)
+                    trendRows = h1, vwapBars = 96, setupInterval = "15M", executionInterval = "5M", trendInterval = "1H", runBacktest = false)
             } else null
         val swing = if (scanTimeframesFresh("Swing", d1, h4, h1, m15, m5, m1, now))
             ConfluenceScannerV4.evaluate(candles(d1), candles(h4), candles(h1), candles(m15),
                 market, t.quoteVolume, btcBias, "Swing", btcShock)?.let {
                 buildIdea(t, it, h1, m15, d1, h4, micro, swingMode = true,
-                    trendRows = h4, vwapBars = 24, setupInterval = "1H", executionInterval = "15M", trendInterval = "4H", runBacktest = true)
+                    trendRows = h4, vwapBars = 24, setupInterval = "1H", executionInterval = "15M", trendInterval = "4H", runBacktest = false)
             } else null
         return listOfNotNull(scalp, intraday, swing)
     }
