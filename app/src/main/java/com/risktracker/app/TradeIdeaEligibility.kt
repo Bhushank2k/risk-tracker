@@ -29,7 +29,7 @@ internal data class TradeIdeaEligibility(
  */
 internal fun evaluateTradeIdeaEligibility(
     idea: TradeIdea,
-    snapshotAgeMs: Long = 0L,
+    snapshotAgeMs: Long = -1L,
     requireEntryConfirmation: Boolean = true
 ): TradeIdeaEligibility {
     val isLong = idea.side == "LONG"
@@ -48,7 +48,7 @@ internal fun evaluateTradeIdeaEligibility(
         idea.horizon.contains("swing", ignoreCase = true) -> 4 * 60 * 60_000L
         else -> 60 * 60_000L
     }
-    val fresh = snapshotAgeMs <= 0L || snapshotAgeMs <= ageLimit
+    val fresh = snapshotAgeMs >= 0L && snapshotAgeMs <= ageLimit
     val stopNotHit = validSide && idea.last.isFinite() && idea.last > 0.0 &&
         (if (isLong) idea.last > idea.stop else idea.last < idea.stop)
 
