@@ -447,7 +447,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             AnimatedContent(
-                targetState = tab,
+                targetState = if (tab == 18) 6 else tab,
                 transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
                 label = "screen-transition"
             ) { destination ->
@@ -470,7 +470,6 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 9 -> CryptoTaxReportScreen(onJournalImported = { exchangeFills = BinanceAutoJournalStore.load(context) })
                 16 -> LiveTradesScreen()
                 17 -> BinanceStatementsScreen(onBack = { tab = 6 })
-                18 -> BinanceSyncScreen(onSynced = { importedPnl = BinanceSyncData.load(context); exchangeFills = BinanceAutoJournalStore.load(context) }, onJournalImported = { exchangeFills = BinanceAutoJournalStore.load(context) }, onNavigate = { tab = it })
                 21 -> TradeIdeasHubScreen(onOpenSmc = { tab = 33 })
                 23 -> PnlCalendarScreen(trades, exchangeFills, importedPnl)
                 29 -> ExploreScreen(menuGroups, onNavigate = { tab = it })
