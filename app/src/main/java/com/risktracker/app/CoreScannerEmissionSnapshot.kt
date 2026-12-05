@@ -66,6 +66,13 @@ internal object CoreScannerEmissionSnapshotStore {
         decode(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_ROWS, "[]")).takeLast(limit.coerceIn(0, DEFAULT_LIMIT))
 
+    @Synchronized
+    fun pruneOlderThan(context: Context, cutoffMillis: Long) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val retained = decode(prefs.getString(KEY_ROWS, "[]")).filter { it.capturedAt >= cutoffMillis }
+        prefs.edit().putString(KEY_ROWS, encode(retained).toString()).apply()
+    }
+
     private fun encode(rows: List<CoreScannerEmissionSnapshot>) = JSONArray().also { array ->
         rows.forEach { s ->
             array.put(JSONObject()
