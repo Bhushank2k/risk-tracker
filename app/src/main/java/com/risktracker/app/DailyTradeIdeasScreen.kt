@@ -1317,27 +1317,8 @@ internal object BinanceMarketScanner {
 
 @Composable
 fun DailyTradeIdeasScreen() {
-    var selectedScannerTab by remember { mutableStateOf("Trade Ideas") }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Trade Ideas", "SMC Signals").forEach { scannerTab ->
-                FilterChip(selected = selectedScannerTab == scannerTab,
-                    onClick = { selectedScannerTab = scannerTab }, label = { Text(scannerTab) })
-            }
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (selectedScannerTab) {
-                "SMC Signals" -> SMCSignalsWorkspace(onOpenTradeIdeas = { selectedScannerTab = "Trade Ideas" })
-                else -> DailyTradeIdeasFeedScreen()
-            }
-        }
-    }
-}
-
-@Composable
-private fun SMCSignalsWorkspace(onOpenTradeIdeas: () -> Unit) {
-    UnifiedSMCSignalsScreen(onOpenTradeIdeas = onOpenTradeIdeas)
+    // Ideas/SMC navigation is owned by TradeIdeasHubScreen. Do not render a second tab row here.
+    DailyTradeIdeasFeedScreen()
 }
 
 @Composable
@@ -1348,7 +1329,7 @@ private fun DailyTradeIdeasFeedScreen() {
     val loading = scanUi.loading
     val smcScanUi by UnifiedSMCScanManager.state.collectAsState()
     val combinedLoading = loading || smcScanUi.loading
-    val canStartCombined = !(loading && smcScanUi.loading)
+    val canStartCombined = !combinedLoading
     val status = scanUi.status
     val error = scanUi.error
     val updatedAt = scanUi.updatedAt
@@ -1400,7 +1381,10 @@ private fun DailyTradeIdeasFeedScreen() {
         if (granted) enableEntryAlerts()
     }
     // Trade Ideas is an independent scan; do not start the heavier SMC scan from this screen.
-    fun refresh() = TradeIdeaScanManager.refresh(context)
+    fun refresh() {
+        UnifiedMarketScanCoordinator.refresh(context)
+        scanHealth = TradeIdeaScanHealthStore.load(context)
+    }
     LaunchedEffect(Unit) {
         TradeIdeaScanManager.initialize(context)
         // Keep the shared market-scan worker scheduled even when notification alerts are disabled.
@@ -1460,7 +1444,16 @@ private fun DailyTradeIdeasFeedScreen() {
                 TradeIdeaStage.AVOID_CHASING -> 4
                 TradeIdeaStage.DO_NOT_ENTER -> 5
             }
-        }.thenByDescending { it.score }
+        }.thenByDescending {
+            when (sortMode) {
+                "R:R" -> {
+                    val risk = abs(it.entry - it.stop)
+                    if (risk > 0.0) abs(it.target1 - it.entry) / risk else 0.0
+                }
+                "Volume" -> it.volume
+                else -> it.score.toDouble()
+            }
+        }
     )
     val visible = rankedIdeas.filter { idea ->
         val stage = tradeIdeaStage(idea, isPlanTracked(idea), scanSnapshotAgeMs)
@@ -1486,6 +1479,7 @@ private fun DailyTradeIdeasFeedScreen() {
     val longCount = modeIdeas.count { it.side == "LONG" }
     val shortCount = modeIdeas.count { it.side == "SHORT" }
     val waitCount = modeIdeas.count { it.side == "WAIT" }
+    var sortMode by remember { mutableStateOf("Score") }
     val timeLabel = updatedAt?.let {
         (if (partialScanVisible) "Partial · " else "") + SimpleDateFormat("dd MMM · HH:mm", Locale.US).apply { timeZone = TimeZone.getTimeZone("Asia/Kolkata") }.format(Date(it)) + " IST"
     } ?: "Not scanned yet"
@@ -1516,17 +1510,49 @@ private fun DailyTradeIdeasFeedScreen() {
                     "Last successful market scan: $stamp IST · ${ageMinutes}m ago"
                 } else "No successful market scan recorded yet"
                 val healthAge = if (healthTime > 0L) System.currentTimeMillis() - healthTime else Long.MAX_VALUE
-                Text((if (healthAge <= 90 * 60_000L) "FRESH · " else "STALE · ") + healthLabel,
+                val healthFresh = healthTime > 0L && healthAge <= 90 * 60_000L
+                Text((if (healthFresh) "FRESH · " else "STALE · ") + healthLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (healthAge <= 90 * 60_000L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    color = if (healthFresh) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                val attemptTime = scanHealth.lastAttemptAt
+                val attemptLabel = if (attemptTime > 0L) {
+                    SimpleDateFormat("dd MMM · HH:mm", Locale.US).apply {
+                        timeZone = TimeZone.getTimeZone("Asia/Kolkata")
+                    }.format(Date(attemptTime)) + " IST"
+                } else "Not attempted yet"
+                Text("Last attempt: $attemptLabel", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Price alerts are not real-time guarantees.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (!scanHealth.lastError.isNullOrBlank()) Text("Last scan warning: ${scanHealth.lastError}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 if (loading) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                if (error == null && showingCached) Text("Showing the last saved scan while fresh market data is unavailable.",
+                val scanProblem = error ?: scanHealth.lastError
+                if (!scanProblem.isNullOrBlank()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text(scanProblem, color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { refresh() }, enabled = canStartCombined,
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                                Icon(Icons.Default.Refresh, contentDescription = null)
+                                Spacer(Modifier.width(5.dp))
+                                Text("Retry market scan")
+                            }
+                        }
+                    }
+                } else if (!healthFresh && !loading) {
+                    TextButton(onClick = { refresh() }, enabled = canStartCombined,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                        Icon(Icons.Default.Refresh, contentDescription = null)
+                        Spacer(Modifier.width(5.dp))
+                        Text("Refresh stale market data")
+                    }
+                }
+                if (showingCached) Text("Showing the last saved scan; cached ideas are not fresh entry signals.",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -1594,11 +1620,17 @@ private fun DailyTradeIdeasFeedScreen() {
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (filter == "All") "Top setups" else "Scanner results", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(readyCount.toString() + " ready · " + monitorCount + " waiting · " + blockedCount + " avoid",
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text("Scanner results", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("${modeIdeas.size} candidates", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    SnapshotMetric("READY", readyCount.toString(), Color(0xFF35C98B), Modifier.weight(1f))
+                    SnapshotMetric("WAITING", monitorCount.toString(), Color(0xFFE9B45A), Modifier.weight(1f))
+                    SnapshotMetric("AVOID", blockedCount.toString(), MaterialTheme.colorScheme.error, Modifier.weight(1f))
+                    SnapshotMetric("CANDIDATES", modeIdeas.size.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
@@ -1612,6 +1644,15 @@ private fun DailyTradeIdeasFeedScreen() {
                     listOf("All", "Scalp", "Intraday", "Swing").forEach { option ->
                         FilterChip(selected = horizonFilter == option, onClick = { horizonFilter = option },
                             label = { Text(option) }, modifier = Modifier.height(34.dp))
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("Sort", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    listOf("Score", "R:R", "Volume").forEach { option ->
+                        FilterChip(selected = sortMode == option, onClick = { sortMode = option },
+                            label = { Text(option) }, modifier = Modifier.height(32.dp))
                     }
                 }
             }
