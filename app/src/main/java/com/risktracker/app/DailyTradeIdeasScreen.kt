@@ -1434,6 +1434,7 @@ private fun DailyTradeIdeasFeedScreen() {
     // Shortlisting belongs in a separate view; it must never hide scanner diagnostics.
     val horizonIdeas = liveIdeas.filter { horizonFilter == "All" || it.horizon.startsWith(horizonFilter, ignoreCase = true) }
     val modeIdeas = horizonIdeas
+    var sortMode by remember { mutableStateOf("Score") }
     val rankedIdeas = modeIdeas.sortedWith(
         compareBy<TradeIdea> {
             when (tradeIdeaStage(it, isPlanTracked(it), scanSnapshotAgeMs)) {
@@ -1479,7 +1480,6 @@ private fun DailyTradeIdeasFeedScreen() {
     val longCount = modeIdeas.count { it.side == "LONG" }
     val shortCount = modeIdeas.count { it.side == "SHORT" }
     val waitCount = modeIdeas.count { it.side == "WAIT" }
-    var sortMode by remember { mutableStateOf("Score") }
     val timeLabel = updatedAt?.let {
         (if (partialScanVisible) "Partial · " else "") + SimpleDateFormat("dd MMM · HH:mm", Locale.US).apply { timeZone = TimeZone.getTimeZone("Asia/Kolkata") }.format(Date(it)) + " IST"
     } ?: "Not scanned yet"
