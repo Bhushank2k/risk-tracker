@@ -861,9 +861,7 @@ internal object BinanceMarketScanner {
                     withContext(Dispatchers.Main.immediate) { onPartialResults(snapshot) }
                 }
                 report(
-                    "Scanned ${completedPairs}/${candidates.size} pairs · ${results.size} candidates · " +
-                        "${blockedPlans} strategy blocks · ${marketsWithoutPlans} no setup · ${marketDataFailures} data errors" +
-                        (if (marketDataFailures > 0) " (${failureSummary()})" else "")
+                    "Scanning markets · ${completedPairs}/${candidates.size} checked · ${results.size} candidates found"
                 )
             }
         }
@@ -871,7 +869,7 @@ internal object BinanceMarketScanner {
             if (isCompletedEmptyTradeIdeaScan(candidates.size, marketDataFailures)) {
                 // A clean scan with no qualifying setups is a valid market outcome, not a
                 // transport failure. Persist the empty snapshot so stale ideas cannot linger.
-                report("Scan complete · no setups passed the current filters across ${candidates.size} pairs. No trade is a valid result.")
+                report("Scan complete · no valid setups found. Wait for the next scan.")
                 return@withContext emptyList()
             }
             val detail = lastMarketFailure?.let { " Last market error: $it" }
@@ -883,9 +881,7 @@ internal object BinanceMarketScanner {
             )
         }
         report(
-            "Scan complete · ${results.size} candidates · ${gateDiagnostics.blockedPlans} strategy blocks · ${marketsWithoutPlans} no setup · " +
-                "${marketDataFailures} data errors" +
-                (if (marketDataFailures > 0) " (${failureSummary()})" else "")
+            "Scan complete · ${results.size} candidates found"
         )
         results.sortedWith(compareByDescending<TradeIdea> { it.score }.thenByDescending { it.volatilityPct })
     } }
@@ -1533,7 +1529,7 @@ private fun DailyTradeIdeasFeedScreen() {
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text(scanProblem, color = MaterialTheme.colorScheme.error,
+                            Text("Market scan could not finish. Check your connection or wait a little before retrying.", color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = { refresh() }, enabled = canStartCombined,
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
@@ -1573,7 +1569,7 @@ private fun DailyTradeIdeasFeedScreen() {
                         }
                         Text(if (combinedLoading) "Scanning Trade Ideas + SMC Signals…" else "Scan All · Trade Ideas + SMC")
                     }
-                    if (combinedLoading && smcScanUi.loading) Text("SMC: ${smcScanUi.progress}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (combinedLoading && smcScanUi.loading) Text("Checking additional signal models…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (scanExpanded) {
                         Text("Binance Futures public data · READY requires all mandatory entry checks to pass.",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1612,9 +1608,6 @@ private fun DailyTradeIdeasFeedScreen() {
                         Text("Background market scans run about every 15 minutes when Android allows. Alerts only · no orders are placed.",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         HorizontalDivider()
-                        Text("Gate-by-gate scan rejection report", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Counts are per evaluated strategy plan, not unique symbols. Failed gates are separate from unavailable data; markets with no formed setup are counted separately.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
