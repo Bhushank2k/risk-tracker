@@ -861,10 +861,9 @@ internal object BinanceMarketScanner {
                     withContext(Dispatchers.Main.immediate) { onPartialResults(snapshot) }
                 }
                 report(
-                    "Scanned ${completedPairs}/${candidates.size} pairs · ${results.size} candidate rows · ${blockedPlans} strategy gates blocked · " +
-                        "${marketsWithoutPlans} no setup · ${marketDataFailures} data errors" +
-                        (if (marketDataFailures > 0) " (${failureSummary()})" else "") +
-                        " · gates: ${gateDiagnostics.topGateSummary()}…"
+                    "Scanned ${completedPairs}/${candidates.size} pairs · ${results.size} candidates · " +
+                        "${blockedPlans} strategy blocks · ${marketsWithoutPlans} no setup · ${marketDataFailures} data errors" +
+                        (if (marketDataFailures > 0) " (${failureSummary()})" else "")
                 )
             }
         }
@@ -872,8 +871,7 @@ internal object BinanceMarketScanner {
             if (isCompletedEmptyTradeIdeaScan(candidates.size, marketDataFailures)) {
                 // A clean scan with no qualifying setups is a valid market outcome, not a
                 // transport failure. Persist the empty snapshot so stale ideas cannot linger.
-                report("Scan complete · no setups passed the current filters across ${candidates.size} evaluated pairs. " +
-                    "No trade is a valid result · diagnostics: ${gateDiagnostics.topGateSummary()}")
+                report("Scan complete · no setups passed the current filters across ${candidates.size} pairs. No trade is a valid result.")
                 return@withContext emptyList()
             }
             val detail = lastMarketFailure?.let { " Last market error: $it" }
@@ -885,11 +883,9 @@ internal object BinanceMarketScanner {
             )
         }
         report(
-            "Scan complete · ${results.size} candidate rows (including WATCH movers) · ${gateDiagnostics.blockedPlans} strategy gates blocked · ${marketsWithoutPlans} no setup · " +
+            "Scan complete · ${results.size} candidates · ${gateDiagnostics.blockedPlans} strategy blocks · ${marketsWithoutPlans} no setup · " +
                 "${marketDataFailures} data errors" +
-                (if (marketDataFailures > 0) " (${failureSummary()})" else "") +
-                (if (failureSamples.isNotEmpty()) " · examples: ${failureSamples.take(2).joinToString(" | ")}" else "") +
-                " · top gate hits: ${gateDiagnostics.topGateSummary()}. Counts are per returned mode plan, not unique symbols."
+                (if (marketDataFailures > 0) " (${failureSummary()})" else "")
         )
         results.sortedWith(compareByDescending<TradeIdea> { it.score }.thenByDescending { it.volatilityPct })
     } }
