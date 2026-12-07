@@ -767,6 +767,19 @@ internal object BinanceMarketScanner {
         return if (average > 0.0) rows.last().volume / average else 0.0
     }
 
+    /** One bulk public endpoint supplies current funding when the mark-price stream is late. */
+    private suspend fun fundingRateSnapshot(): Map<String, Double> = withContext(Dispatchers.IO) {
+        runCatching {
+            val rows = JSONArray(get("/fapi/v1/premiumIndex"))
+            (0 until rows.length()).mapNotNull { index ->
+                val row = rows.optJSONObject(index) ?: return@mapNotNull null
+                val symbol = row.optString("symbol")
+                val rate = row.optString("lastFundingRate").toDoubleOrNull()
+                if (symbol.isBlank() || rate == null || !rate.isFinite()) null else symbol to rate
+            }.toMap()
+        }.getOrDefault(emptyMap())
+    }
+
     private suspend fun openInterestChangePct(symbol: String): Double? {
         return try {
             // Pace the optional per-symbol historical OI request through the same REST limiter.
@@ -822,6 +835,7 @@ internal object BinanceMarketScanner {
             marketLimit ?: QUICK_SCAN_DEEP_MARKET_LIMIT
         )
         if (candidates.isEmpty()) throw IllegalStateException("Binance returned no active USDT-M perpetual tickers.")
+        val fundingSnapshot = fundingRateSnapshot()
         val rawMoverWatch = marketSnapshot.tickers
             .mapNotNull { buildMarketMoverWatchIdea(it, MarketMicrostructure(null, null, null, null)) }
             .sortedByDescending { it.score }
@@ -928,7 +942,10 @@ internal object BinanceMarketScanner {
                                 val m1 = candleSets[5]
                                 // OI is supplementary context, not a Confluence hard gate.
                                 // Fetch it only after a technical setup exists, not for every market.
-                                val micro = BinanceFuturesStream.microstructure(ticker.symbol)
+                                val streamMicro = BinanceFuturesStream.microstructure(ticker.symbol)
+                                val micro = streamMicro.copy(
+                                    fundingRate = streamMicro.fundingRate ?: fundingSnapshot[ticker.symbol]
+                                )
                                 val liveTicker = BinanceFuturesStream.latestTicker(ticker.symbol)
                                 val live = ticker.copy(
                                     last = liveTicker?.first ?: ticker.last,
