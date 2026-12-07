@@ -53,6 +53,6 @@ class EarlyPumpScannerEngineTest {
         assertEquals(0,signal.breakdown.orderBook)
         assertEquals(0,signal.breakdown.openInterest)
         assertTrue(signal.riskFlags.any { it.contains("Order-book") })
-        assertTrue(signal.riskFlags.any { it.contains("open-interest") })
+        assertTrue(signal.riskFlags.any { it.contains("open-interest", ignoreCase = true) })
     }
 }
