@@ -231,7 +231,7 @@ internal fun buildMomentumBreakoutPullbackIdea(
     if (!risk.isFinite() || risk <= 0.0) return null
     val target1 = entry + sign * risk * 2.5
     val target2 = entry + sign * risk * 3.5
-    val score = (62 + if (retested) 8 else 0 + if (reclaim) 8 else 0).coerceAtMost(78)
+    val score = (62 + (if (retested) 8 else 0) + (if (reclaim) 8 else 0)).coerceAtMost(78)
     return TradeIdea(
         symbol = ticker.symbol, side = side, score = score, volume = ticker.quoteVolume,
         change = ticker.changePct, last = ticker.last, entry = entry, stop = stop,
