@@ -148,7 +148,7 @@ fun CloudAlertsScreen() {
                     Text("Fresh READY Intraday signals. The app checks every 60 seconds while this screen is open.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(baseUrl, { baseUrl = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Cloud Run service URL") }, placeholder = { Text("https://your-service.run.app") })
+                        label = { Text("Cloud alert service URL") }, placeholder = { Text("https://alerts.yourdomain.com") })
                     OutlinedTextField(token, { token = it }, Modifier.fillMaxWidth(), singleLine = true,
                         label = { Text("Alert access token") }, visualTransformation = PasswordVisualTransformation())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
