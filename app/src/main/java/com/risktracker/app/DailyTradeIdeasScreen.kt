@@ -103,6 +103,78 @@ internal fun buildMarketMoverWatchIdea(ticker: ScanTicker, micro: MarketMicrostr
 }
 
 /**
+ * Detect a persistent directional trend even when no pullback/breakout trigger has formed.
+ * This is deliberately a WATCH-only discovery row; it can never be promoted to READY.
+ */
+internal fun buildDirectionalTrendWatchIdea(
+    ticker: ScanTicker,
+    h1: List<ScanCandle>,
+    m15: List<ScanCandle>,
+    micro: MarketMicrostructure
+): TradeIdea? {
+    if (h1.size < 55 || m15.size < 55 || ticker.last <= 0.0 ||
+        !ticker.last.isFinite() || ticker.quoteVolume < MIN_TRADE_QUOTE_VOLUME_USD) return null
+
+    fun ema(rows: List<ScanCandle>, period: Int): Double? {
+        if (rows.size < period) return null
+        val alpha = 2.0 / (period + 1.0)
+        var value = rows.take(period).map { it.close }.average()
+        rows.drop(period).forEach { value = it.close * alpha + value * (1.0 - alpha) }
+        return value.takeIf { it.isFinite() && it > 0.0 }
+    }
+    fun direction(rows: List<ScanCandle>): String? {
+        val fast = ema(rows, 20) ?: return null
+        val slow = ema(rows, 50) ?: return null
+        val close = rows.last().close
+        return when {
+            close > fast && fast > slow -> "LONG"
+            close < fast && fast < slow -> "SHORT"
+            else -> null
+        }
+    }
+    val h1Direction = direction(h1) ?: return null
+    val m15Direction = direction(m15) ?: return null
+    if (h1Direction != m15Direction) return null
+
+    val ranges = m15.zipWithNext { previous, current ->
+        maxOf(current.high - current.low, abs(current.high - previous.close), abs(current.low - previous.close))
+    }.takeLast(14)
+    val atr = ranges.average().takeIf { it.isFinite() && it > 0.0 } ?: return null
+    val side = h1Direction
+    val sign = if (side == "LONG") 1.0 else -1.0
+    val entry = ticker.last
+    val riskDistance = maxOf(atr * 1.5, entry * 0.0025)
+    val stop = entry - sign * riskDistance
+    val target1 = entry + sign * riskDistance * 2.5
+    val target2 = entry + sign * riskDistance * 3.5
+    return TradeIdea(
+        symbol = ticker.symbol, side = side, score = 55,
+        volume = ticker.quoteVolume, change = ticker.changePct, last = ticker.last,
+        entry = entry, stop = stop, target1 = target1, target2 = target2,
+        entryTriggered = false, rsi = Double.NaN,
+        volumeRatio = ticker.relativeVolume.takeIf { it.isFinite() } ?: Double.NaN,
+        bias4h = "Not evaluated", bias1h = if (side == "LONG") "Bullish" else "Bearish",
+        setup = "Directional Trend Watch", reasons = listOf(
+            "1H and 15M EMA20/EMA50 structure align ${side.lowercase(Locale.US)}",
+            "Trend is established, but no validated pullback/breakout entry has formed",
+            "Stop is an ATR-based planning estimate; target and execution validation are pending"
+        ),
+        warning = "WATCH ONLY · trend discovery, not an entry signal. Wait for a confirmed setup and live risk checks.",
+        horizon = "Intraday · trend watch", bias5m = "Awaiting confirmation",
+        spreadBps = micro.spreadBps, bookImbalance = micro.bookImbalance,
+        fundingRate = micro.fundingRate, oiChangePct = micro.oiChangePct,
+        backtest = TradeIdeaBacktestStats(), volatilityPct = ticker.volatilityPct,
+        strategyChecks = listOf(
+            "Stop-loss geometry valid" to true,
+            "Target 1 strategy validation" to null,
+            "Entry confirmation candle" to false,
+            "Trend structure aligned" to true
+        ),
+        riskCodes = emptySet(), bidDepthUsd = micro.bidDepthUsd, askDepthUsd = micro.askDepthUsd
+    )
+}
+
+/**
  * Freshness is evaluated per strategy horizon. An unrelated stale feed must not
  * suppress a setup whose required timeframes are current.
  */
@@ -793,7 +865,11 @@ internal object BinanceMarketScanner {
                                 val supplementalIdeas = if (supplementalInputsFresh) SupplementalTradeStrategies.evaluate(
                                     live, h4, h1, m15, btcH1, strategyMicro
                                 ) else emptyList()
-                                val detectedIdeas = coreIdeas + supplementalIdeas + listOfNotNull(buildMarketMoverWatchIdea(live, micro))
+                                val trendWatch = buildDirectionalTrendWatchIdea(live, h1, m15, micro)
+                                val detectedIdeas = coreIdeas + supplementalIdeas +
+                                    listOfNotNull(trendWatch?.takeIf { candidate ->
+                                        (coreIdeas + supplementalIdeas).none { it.side == candidate.side }
+                                    }, buildMarketMoverWatchIdea(live, micro))
                                 val enrichedIdeas = if (oiChange == null) detectedIdeas else detectedIdeas.map { idea ->
                                     idea.copy(
                                         oiChangePct = oiChange,
