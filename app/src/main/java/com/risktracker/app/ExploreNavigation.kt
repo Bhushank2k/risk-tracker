@@ -9,6 +9,7 @@ internal fun exploreMenuGroups(): List<Pair<String, List<Pair<String, Int>>>> =
     listOf(
         "TRADING & TOOLS" to listOf(
             "Live positions & orders" to 16,
+            "Cloud READY alerts" to 41,
             "Position & leverage calculator" to 2
         ),
         "EXCHANGE & ACCOUNT" to listOf(
