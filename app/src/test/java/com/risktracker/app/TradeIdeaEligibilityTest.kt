@@ -334,6 +334,58 @@ class TradeIdeaEligibilityTest {
 }
 
 
+class DirectionalTrendWatchDiscoveryTest {
+    private fun candles(up: Boolean): List<ScanCandle> = (0 until 60).map { index ->
+        val close = if (up) 100.0 + index * 0.5 else 130.0 - index * 0.5
+        ScanCandle(
+            high = close + 0.35,
+            low = close - 0.35,
+            close = close,
+            volume = 1_000.0,
+            closeTime = 1_000_000L + index * 60_000L,
+            open = close - if (up) 0.1 else -0.1
+        )
+    }
+
+    @Test
+    fun alignedRisingOneHourAndFifteenMinuteTrendsCreateWatchOnlyLong() {
+        val rows = candles(up = true)
+        val idea = buildDirectionalTrendWatchIdea(
+            ScanTicker("ETHUSDT", 50_000_000.0, 0.8, 130.0, 2.0),
+            rows, rows, MarketMicrostructure(null, null, null, null)
+        )
+        assertEquals("LONG", idea?.side)
+        assertEquals("Directional Trend Watch", idea?.setup)
+        assertFalse(idea?.entryTriggered ?: true)
+        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(idea!!, snapshotAgeMs = 0L).tier)
+    }
+
+    @Test
+    fun alignedFallingOneHourAndFifteenMinuteTrendsCreateWatchOnlyShort() {
+        val rows = candles(up = false)
+        val idea = buildDirectionalTrendWatchIdea(
+            ScanTicker("ETHUSDT", 50_000_000.0, -0.8, 100.0, 2.0),
+            rows, rows, MarketMicrostructure(null, null, null, null)
+        )
+        assertEquals("SHORT", idea?.side)
+        assertFalse(idea?.entryTriggered ?: true)
+        assertEquals(TradeIdeaSignalTier.WATCH, evaluateTradeIdeaEligibility(idea!!, snapshotAgeMs = 0L).tier)
+    }
+
+    @Test
+    fun conflictingTimeframeDirectionsDoNotCreateTrendWatch() {
+        val up = candles(up = true)
+        val down = candles(up = false)
+        assertEquals(
+            null,
+            buildDirectionalTrendWatchIdea(
+                ScanTicker("ETHUSDT", 50_000_000.0, 0.8, 130.0, 2.0),
+                up, down, MarketMicrostructure(null, null, null, null)
+            )
+        )
+    }
+}
+
 class ScannerTimeframeFreshnessTest {
     private fun rows(now: Long, ageMs: Long) = listOf(
         ScanCandle(101.0, 99.0, 100.0, 10.0, now - ageMs)
