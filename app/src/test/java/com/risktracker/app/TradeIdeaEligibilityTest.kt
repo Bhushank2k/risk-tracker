@@ -458,8 +458,8 @@ class MomentumBreakoutPullbackStrategyTest {
     @Test
     fun pullbackReclaimCanTriggerPatternButStillNeedsEligibilityChecks() {
         val idea = buildMomentumBreakoutPullbackIdea(
-            ScanTicker("TESTUSDT", 20_000_000.0, 3.0, 102.6, 2.0, relativeVolume = 1.5),
-            setupRows(true), executionRows(), MarketMicrostructure(4.0, 0.2, 0.0, 0.0, 20_000.0, 20_000.0)
+            ScanTicker("TESTUSDT", 20_000_000.0, 3.0, 103.0, 2.0, relativeVolume = 1.5),
+            setupRows(true), executionRows().dropLast(1) + ScanCandle(103.2, 102.8, 103.0, 180.0, 33_300_000L, 102.9), MarketMicrostructure(4.0, 0.2, 0.0, 0.0, 20_000.0, 20_000.0)
         )
         assertEquals("Momentum Breakout + Pullback", idea?.setup)
         assertTrue(idea?.entryTriggered ?: false)
