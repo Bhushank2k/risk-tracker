@@ -24,7 +24,7 @@ class PrimaryNavigationTest {
         listOf(0, 1, 21).forEach { destination ->
             org.junit.Assert.assertTrue(isPrimaryNavigationDestination(destination))
         }
-        listOf(2, 5, 6, 7, 9, 11, 13, 14, 16, 17, 18, 19, 23, 25, 26, 27, 28, 32, 33, 34, 35, 40).forEach { destination ->
+        listOf(2, 5, 6, 7, 9, 11, 13, 14, 16, 17, 18, 19, 23, 25, 26, 27, 28, 32, 33, 34, 35, 40, 41).forEach { destination ->
             org.junit.Assert.assertFalse(isPrimaryNavigationDestination(destination))
         }
     }
@@ -42,6 +42,7 @@ class PrimaryNavigationTest {
         val retiredDestinations = setOf(32, 34, 35, 39)
         org.junit.Assert.assertTrue(destinations.none { it.second in retiredDestinations })
         org.junit.Assert.assertTrue(destinations.none { it.first in setOf("Best Opportunities", "Coin Explosion Radar", "Market Activity Lab", "Stored Signal Replay") })
+        org.junit.Assert.assertTrue(destinations.any { it.first == "Early Pump Scanner" && it.second == 41 })
         org.junit.Assert.assertTrue(destinations.any { it.first == "Live positions & orders" && it.second == 16 })
         org.junit.Assert.assertTrue(destinations.any { it.first == "Position & leverage calculator" && it.second == 2 })
         org.junit.Assert.assertTrue(destinations.any { it.first == "Binance Sync & imports" && it.second == 6 })
