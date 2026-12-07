@@ -70,7 +70,10 @@ object EarlyPumpScannerDataSource {
             val row=tickerRows.optJSONObject(i) ?: return@mapNotNull null
             row.optString("symbol").takeIf { it in eligible }?.let { it to row.optString("priceChangePercent").toDoubleOrNull() }
         }.toMap()
-        val btc24h=changes["BTCUSDT"]
+        val btcChange6h=runCatching {
+            val btc=klines("BTCUSDT")
+            if(btc.size>=25) (btc.last().close/btc[btc.size-25].close-1.0)*100.0 else null
+        }.getOrNull()
         val semaphore=Semaphore(6)
         val failed=java.util.concurrent.atomic.AtomicInteger(0)
         val signals=coroutineScope {
@@ -83,7 +86,7 @@ object EarlyPumpScannerDataSource {
                                 quoteVolume24h=tickers[symbol]?.first ?: 0.0,
                                 spreadBps=spreads[symbol],
                                 fundingRate=funding[symbol],
-                                btcChange24hPct=btc24h,
+                                btcChange6hPct=btcChange6h,
                                 openInterestChangePct=null,
                                 orderBookImbalance=null
                             )
@@ -102,7 +105,7 @@ object EarlyPumpScannerDataSource {
                         val oi=runCatching { openInterestChange(signal.symbol) }.getOrNull()
                         val imbalance=runCatching { orderBookImbalance(signal.symbol) }.getOrNull()
                         val candleRows=klines(signal.symbol)
-                        val ctx=EarlyPumpContext(signal.quoteVolume24h,signal.spreadBps,signal.fundingRate,btc24h,oi,imbalance)
+                        val ctx=EarlyPumpContext(signal.quoteVolume24h,signal.spreadBps,signal.fundingRate,btcChange6h,oi,imbalance)
                         EarlyPumpScannerEngine.analyze(signal.symbol,candleRows,ctx,config.copy(minimumScore=0)) ?: signal
                     }
                 }
