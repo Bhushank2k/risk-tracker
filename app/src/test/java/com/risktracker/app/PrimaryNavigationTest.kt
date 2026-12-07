@@ -42,7 +42,7 @@ class PrimaryNavigationTest {
         val retiredDestinations = setOf(32, 34, 35, 39)
         org.junit.Assert.assertTrue(destinations.none { it.second in retiredDestinations })
         org.junit.Assert.assertTrue(destinations.none { it.first in setOf("Best Opportunities", "Coin Explosion Radar", "Market Activity Lab", "Stored Signal Replay") })
-        org.junit.Assert.assertTrue(destinations.any { it.first == "Early Pump Scanner" && it.second == 41 })
+        org.junit.Assert.assertTrue(destinations.any { it.first == "Pump & Dump Radar" && it.second == 41 })
         org.junit.Assert.assertTrue(destinations.any { it.first == "Live positions & orders" && it.second == 16 })
         org.junit.Assert.assertTrue(destinations.any { it.first == "Position & leverage calculator" && it.second == 2 })
         org.junit.Assert.assertTrue(destinations.any { it.first == "Binance Sync & imports" && it.second == 6 })
