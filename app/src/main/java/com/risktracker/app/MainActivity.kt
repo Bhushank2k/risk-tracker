@@ -215,6 +215,10 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
     LaunchedEffect(Unit) {
         BinanceMarketScanner.initialize(context)
         UnifiedBackgroundScanScheduler.schedule(context)
+        if (context.getSharedPreferences(PumpDumpBackgroundMonitor.PREFS, android.content.Context.MODE_PRIVATE)
+                .getBoolean(PumpDumpBackgroundMonitor.KEY_ENABLED, false)) {
+            PumpDumpBackgroundMonitor.schedule(context)
+        }
         AdvancedSMCScanScheduler.cancelLegacyWork(context)
         if (BinanceCredentialStore(context).read() != null) {
             BinanceJournalWorker.schedule(context)
