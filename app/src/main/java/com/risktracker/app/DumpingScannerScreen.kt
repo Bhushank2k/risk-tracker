@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -32,7 +33,10 @@ fun DumpingScannerScreen() {
             loading=false
         }
     }
-    LaunchedEffect(Unit) { scan() }
+    LaunchedEffect(config) {
+        scan()
+        while (true) { delay(300_000L); scan() }
+    }
     val rows=result?.signals.orEmpty()
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item {
@@ -90,7 +94,18 @@ fun DumpingScannerScreen() {
                         Text("Support pressure ${signal.breakdown.supportPressure}/10 · OI ${signal.breakdown.openInterest}/10 · Book ${signal.breakdown.orderBook}/10 · BTC ${signal.breakdown.btcContext}/5 · Liquidity ${signal.breakdown.liquidity}/5",
                             style=MaterialTheme.typography.bodySmall)
                         if(signal.riskFlags.isNotEmpty()) Text(signal.riskFlags.joinToString(" · "),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.error)
-                        Text("Reference invalidation above: ${"%.8f".format(signal.invalidation)}. Not a short-entry instruction; squeeze risk can be severe.",
+                        val trigger = signal.support * 0.999
+                        val stop = signal.invalidation
+                        val risk = stop - trigger
+                        Text("CONDITIONAL SHORT SETUP",fontWeight=FontWeight.SemiBold,color=MaterialTheme.colorScheme.error)
+                        if (trigger.isFinite() && stop.isFinite() && risk > 0.0 && trigger > 0.0) {
+                            Text("Entry trigger: 15m candle close below ${"%.8f".format(trigger)} (support - 0.1%); do not enter before confirmation.")
+                            Text("Invalidation / stop reference: ${"%.8f".format(stop)}")
+                            Text("Target 1 (1R): ${"%.8f".format(trigger - risk)} · Target 2 (2R): ${"%.8f".format(trigger - 2.0*risk)}")
+                        } else {
+                            Text("No valid short setup geometry. Wait for a fresh scan; do not use this signal as an entry.")
+                        }
+                        Text("Setup is conditional, not an order: squeeze risk is high. Calculate size from your fixed account-risk limit and include fees/slippage. Invalidation reference: ${"%.8f".format(signal.invalidation)}.",
                             style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
