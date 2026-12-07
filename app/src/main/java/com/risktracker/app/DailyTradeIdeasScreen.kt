@@ -1610,7 +1610,8 @@ private fun DailyTradeIdeasFeedScreen() {
     // Show every scanner-produced setup, including WAIT and AVOID candidates.
     // Shortlisting belongs in a separate view; it must never hide scanner diagnostics.
     val horizonIdeas = liveIdeas.filter { horizonFilter == "All" || it.horizon.startsWith(horizonFilter, ignoreCase = true) }
-    val modeIdeas = horizonIdeas
+    var strategyFilter by remember { mutableStateOf("All strategies") }
+    val modeIdeas = horizonIdeas.filter { tradeIdeaMatchesStrategyFilter(it, strategyFilter) }
     var sortMode by remember { mutableStateOf("Score") }
     val rankedIdeas = modeIdeas.sortedWith(
         compareBy<TradeIdea> {
@@ -1821,6 +1822,17 @@ private fun DailyTradeIdeasFeedScreen() {
                             label = { Text(option) }, modifier = Modifier.height(34.dp))
                     }
                 }
+                Text("Strategy", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("All strategies", "Breakout + retest", "Trend pullback", "Range reversal", "Other").forEach { option ->
+                        FilterChip(selected = strategyFilter == option, onClick = { strategyFilter = option },
+                            label = { Text(option) }, modifier = Modifier.height(34.dp))
+                    }
+                }
+                Text("Breakout/retest and trend-pullback candidates follow the prevailing trend. Range reversals are considered only in a confirmed range. READY still requires every live risk and entry gate.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("Sort", style = MaterialTheme.typography.labelSmall,
@@ -1908,6 +1920,19 @@ private fun ScannerStat(label: String, value: String, modifier: Modifier = Modif
         Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     } }
+}
+
+internal fun tradeIdeaMatchesStrategyFilter(idea: TradeIdea, filter: String): Boolean {
+    val setup = idea.setup.lowercase(Locale.US)
+    return when (filter) {
+        "Breakout + retest" -> setup.contains("breakout") || setup.contains("retest")
+        "Trend pullback" -> setup.contains("trend pullback")
+        "Range reversal" -> setup.contains("range reversal") || setup.contains("bollinger band reversal")
+        "Other" -> !setup.contains("breakout") && !setup.contains("retest") &&
+            !setup.contains("trend pullback") && !setup.contains("range reversal") &&
+            !setup.contains("bollinger band reversal")
+        else -> true
+    }
 }
 
 private enum class TradeIdeaStage(val title: String, val detail: String) {
