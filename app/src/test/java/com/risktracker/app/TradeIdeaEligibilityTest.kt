@@ -143,6 +143,16 @@ class TradeIdeaEligibilityTest {
     }
 
     @Test
+    fun fundingIsSupportingEvidenceAndDoesNotBlockOtherwiseQualifiedEntry() {
+        val result = evaluateTradeIdeaEligibility(idea(funding = 0.25))
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
+        assertFalse(result.hardGateBlocked)
+        assertTrue(result.checks.any {
+            it.label.startsWith("Funding context") && !it.hardGate && it.passed == false
+        })
+    }
+
+    @Test
     fun missingFundingDataWaitsForFreshData() {
         val result = evaluateTradeIdeaEligibility(idea(funding = null))
         assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
