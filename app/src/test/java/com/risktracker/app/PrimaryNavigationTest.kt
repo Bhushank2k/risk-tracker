@@ -24,7 +24,7 @@ class PrimaryNavigationTest {
         listOf(0, 1, 21).forEach { destination ->
             org.junit.Assert.assertTrue(isPrimaryNavigationDestination(destination))
         }
-        listOf(2, 5, 6, 7, 9, 11, 13, 14, 16, 17, 18, 19, 23, 25, 26, 27, 28, 32, 33, 34, 35, 40).forEach { destination ->
+        listOf(2, 5, 6, 7, 9, 11, 13, 14, 16, 17, 18, 19, 23, 25, 26, 27, 28, 32, 33, 34, 35, 40, 41).forEach { destination ->
             org.junit.Assert.assertFalse(isPrimaryNavigationDestination(destination))
         }
     }
@@ -34,7 +34,9 @@ class PrimaryNavigationTest {
 
         assertEquals(destinations.size, destinations.map { it.second }.distinct().size)
         org.junit.Assert.assertTrue(destinations.any { it.first == "Trading analytics" && it.second == 40 })
+        org.junit.Assert.assertTrue(destinations.any { it.first == "Cloud READY alerts" && it.second == 41 })
         org.junit.Assert.assertFalse(isPrimaryNavigationDestination(40))
+        org.junit.Assert.assertFalse(isPrimaryNavigationDestination(41))
         assertEquals(
             listOf("TRADING & TOOLS", "EXCHANGE & ACCOUNT", "OPTIONAL & REPORTS", "APP"),
             groups.map { it.first }
