@@ -142,7 +142,7 @@ internal fun evaluateTradeIdeaEligibility(
         TradeIdeaEligibilityCheck("Live spread at or below 10 bps ($spreadText)", spreadOk, true),
         TradeIdeaEligibilityCheck("Both 5-level order-book depth sides sufficient ($bidDepthText / $askDepthText)", bothDepthSides, true),
         TradeIdeaEligibilityCheck("Directional order-book liquidity and imbalance acceptable ($imbalanceText)", directionalDepthOk, true),
-        TradeIdeaEligibilityCheck("Funding data available and acceptable ($fundingText)", fundingOk, true),
+        TradeIdeaEligibilityCheck("Funding context ($fundingText, supporting)", fundingOk, false),
         TradeIdeaEligibilityCheck("Target 1 estimated net reward at least 2.0R ($netRText)", netRewardOk, true),
         TradeIdeaEligibilityCheck("Stop-loss geometry valid", geometry && strategyStop == true, true),
         TradeIdeaEligibilityCheck("Market snapshot fresh", fresh, true),
@@ -187,7 +187,7 @@ internal fun evaluateTradeIdeaEligibility(
     val reason: String
     when {
         !validSide -> { state = TradeIdeaEligibilityState.AVOID; reason = "Invalid trade direction." }
-        hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory safety, liquidity, funding or validated-plan gate failed." }
+        hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory safety, liquidity or validated-plan gate failed." }
         !stopNotHit -> { state = TradeIdeaEligibilityState.AVOID; reason = "Live price has reached or crossed the stop." }
         !fresh -> { state = TradeIdeaEligibilityState.AVOID; reason = "Market snapshot has expired." }
         executionOpposes && !(isCountertrendReversal && confirmation == true && idea.entryTriggered) -> {
@@ -214,7 +214,7 @@ internal fun evaluateTradeIdeaEligibility(
     // keep it visible as WATCH/DEVELOPING while still blocking READY.
     val knownUnsafe = !validSide || !geometry || strategyStop == false || !stopNotHit || !fresh ||
         spreadOk == false || bothDepthSides == false || directionalDepthOk == false ||
-        fundingOk == false || blockingRiskCode
+        blockingRiskCode
     val moverCandidate = abs(idea.change) >= QUICK_SCAN_MOVER_CHANGE_THRESHOLD_PCT ||
         idea.volatilityPct >= 3.0
     val tier = when {
