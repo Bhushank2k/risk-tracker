@@ -1,0 +1,10 @@
+.git
+.gradle
+**/build
+local.properties
+.env
+.env.*
+!**/.env.example
+*.iml
+.idea
+captures
