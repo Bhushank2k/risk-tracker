@@ -1530,7 +1530,7 @@ private fun DailyTradeIdeasFeedScreen() {
         return tracked
     }
     var scanHealth by remember { mutableStateOf(TradeIdeaScanHealthStore.load(context)) }
-    var filter by remember { mutableStateOf("All") }
+    var filter by remember { mutableStateOf("Ready + Wait") }
     var horizonFilter by remember { mutableStateOf("All") }
     var riskSettings by remember { mutableStateOf(EntryRiskSettingsStore.load(context)) }
     val density = "Compact"
@@ -1637,13 +1637,14 @@ private fun DailyTradeIdeasFeedScreen() {
     val visible = rankedIdeas.filter { idea ->
         val stage = tradeIdeaStage(idea, isPlanTracked(idea), scanSnapshotAgeMs)
         val nearSetup = isWithinSetupWatchRange(idea)
+        val readyOrWait = stage == TradeIdeaStage.ENTRY_CONFIRMED ||
+            ((stage == TradeIdeaStage.MONITOR || stage == TradeIdeaStage.WAIT_CONFIRMATION) && nearSetup)
         when (filter) {
-            "Ready" -> stage == TradeIdeaStage.ENTRY_CONFIRMED || isPlanTracked(idea)
+            "Ready" -> stage == TradeIdeaStage.ENTRY_CONFIRMED
             "Wait" -> (stage == TradeIdeaStage.MONITOR || stage == TradeIdeaStage.WAIT_CONFIRMATION) && nearSetup
-            "Tracking" -> isPlanTracked(idea)
-            "Avoid" -> stage == TradeIdeaStage.DO_NOT_ENTER || stage == TradeIdeaStage.AVOID_CHASING
-        "Diagnostics" -> !isPlanTracked(idea) && stage != TradeIdeaStage.ENTRY_CONFIRMED
-        else -> true
+            "Tracking" -> isPlanTracked(idea) && readyOrWait
+            // Default and fallback deliberately hide AVOID, distant WATCH and unqualified candidates.
+            else -> readyOrWait
         }
     }
     val trackedVisible = visible.filter { isPlanTracked(it) }
@@ -1799,18 +1800,16 @@ private fun DailyTradeIdeasFeedScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Scanner results", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("${modeIdeas.size} candidates", style = MaterialTheme.typography.labelSmall,
+                    Text("${readyCount + monitorCount} qualifying", style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     SnapshotMetric("READY", readyCount.toString(), Color(0xFF35C98B), Modifier.weight(1f))
                     SnapshotMetric("WAITING", monitorCount.toString(), Color(0xFFE9B45A), Modifier.weight(1f))
-                    SnapshotMetric("AVOID", blockedCount.toString(), MaterialTheme.colorScheme.error, Modifier.weight(1f))
-                    SnapshotMetric("CANDIDATES", modeIdeas.size.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("All scanner candidates", style = MaterialTheme.typography.labelLarge,
+                    Text("READY + WAIT trade ideas", style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                     Text("$readyCount available", style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1872,7 +1871,7 @@ private fun DailyTradeIdeasFeedScreen() {
                                 loading && ideas.isEmpty() -> "Scanning Binance markets…"
                                 error != null && ideas.isEmpty() -> "Could not complete the market scan"
                                 ideas.isEmpty() -> "No scan results yet"
-                                filter == "Avoid" -> "No excluded markets to show"
+                                filter == "Avoid" -> "AVOID markets are hidden"
                                 filter == "Ready" -> "No READY setups right now"
                                 filter == "Wait" -> "No setups near an entry right now"
                                 else -> "No trade setups found right now"
@@ -1884,7 +1883,7 @@ private fun DailyTradeIdeasFeedScreen() {
                                 loading && ideas.isEmpty() -> "The scanner is checking eligible Binance USDT perpetual markets. Results will appear when valid setups are found."
                                 error != null && ideas.isEmpty() -> "Check your connection or Binance availability, then refresh the scan."
                                 ideas.isEmpty() -> "Refresh the market scan to look for new setups."
-                                filter == "Avoid" -> "No markets currently meet the excluded status criteria."
+                                filter == "Avoid" -> "AVOID and unqualified candidate coins are intentionally hidden."
                                 filter == "Ready" -> "No setup has a confirmed entry trigger and passed all risk checks. Keep waiting; don't force a trade."
                                 filter == "Wait" -> "No valid setup is close enough to its planned entry zone to monitor. The scanner continues checking markets."
                                 else -> "No valid setup is currently ready or close enough to its planned entry. The scanner keeps analysing markets; try again after the next scan."
