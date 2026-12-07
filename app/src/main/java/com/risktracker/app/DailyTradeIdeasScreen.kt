@@ -865,7 +865,9 @@ internal object BinanceMarketScanner {
                                 val supplementalIdeas = if (supplementalInputsFresh) SupplementalTradeStrategies.evaluate(
                                     live, h4, h1, m15, btcH1, strategyMicro
                                 ) else emptyList()
-                                val trendWatch = buildDirectionalTrendWatchIdea(live, h1, m15, micro)
+                                val trendInputsFresh = scanCandleFresh(h1, 90L * 60L * 1000L, supplementalNow) &&
+                                    scanCandleFresh(m15, 25L * 60L * 1000L, supplementalNow)
+                                val trendWatch = if (trendInputsFresh) buildDirectionalTrendWatchIdea(live, h1, m15, micro) else null
                                 val detectedIdeas = coreIdeas + supplementalIdeas +
                                     listOfNotNull(trendWatch?.takeIf { candidate ->
                                         (coreIdeas + supplementalIdeas).none { it.side == candidate.side }
