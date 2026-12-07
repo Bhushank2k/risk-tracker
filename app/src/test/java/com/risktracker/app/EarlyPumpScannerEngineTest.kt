@@ -21,7 +21,7 @@ class EarlyPumpScannerEngineTest {
         quoteVolume24h = 25_000_000.0,
         spreadBps = 5.0,
         fundingRate = 0.0001,
-        btcChange24hPct = 0.5,
+        btcChange6hPct = 0.1,
         openInterestChangePct = 3.0,
         orderBookImbalance = 0.25
     )
