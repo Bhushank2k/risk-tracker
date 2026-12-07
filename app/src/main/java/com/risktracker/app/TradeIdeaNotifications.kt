@@ -321,9 +321,10 @@ private fun alertKey(idea: TradeIdea): String =
     "${idea.symbol}|${idea.horizon}|${idea.side}|${idea.setup}"
 
 private fun isReadyAlertCandidate(idea: TradeIdea): Boolean {
-    val eligibility = evaluateTradeIdeaEligibility(idea, snapshotAgeMs = 0L, requireEntryConfirmation = false)
+    // Match the READY stage shown in Daily Trade Ideas: entry trigger and all mandatory gates pass.
+    val eligibility = evaluateTradeIdeaEligibility(idea, snapshotAgeMs = 0L, requireEntryConfirmation = true)
     if (eligibility.state != TradeIdeaEligibilityState.READY || eligibility.hardGateBlocked) return false
-    if (idea.side !in setOf("LONG", "SHORT") || idea.entryTriggered || idea.score < TradeIdeasV2.MIN_SCORE) return false
+    if (idea.side !in setOf("LONG", "SHORT") || !idea.entryTriggered || idea.score < TradeIdeasV2.MIN_SCORE) return false
     if (!idea.entry.isFinite() || !idea.stop.isFinite() || !idea.target1.isFinite() ||
         !idea.target2.isFinite() || !idea.last.isFinite() ||
         idea.entry <= 0.0 || idea.stop <= 0.0 || idea.target1 <= 0.0 || idea.target2 <= 0.0) return false
@@ -338,10 +339,5 @@ private fun isReadyAlertCandidate(idea: TradeIdea): Boolean {
     if (!geometryValid || warningBlocksEntry) return false
     val riskDistance = kotlin.math.abs(idea.entry - idea.stop)
     if (riskDistance <= 0.0) return false
-    val approachBand = maxOf(idea.entry * 0.0015, riskDistance * 0.25)
-    return if (idea.side == "LONG") {
-        idea.last < idea.entry && idea.entry - idea.last <= approachBand
-    } else {
-        idea.last > idea.entry && idea.last - idea.entry <= approachBand
-    }
+    return true
 }
