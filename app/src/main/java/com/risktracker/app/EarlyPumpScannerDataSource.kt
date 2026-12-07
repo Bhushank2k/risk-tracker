@@ -66,10 +66,6 @@ object EarlyPumpScannerDataSource {
             val ask=row.optString("askPrice").toDoubleOrNull() ?: return@mapNotNull null
             if(symbol in eligible && bid>0.0 && ask>=bid) symbol to ((ask-bid)/((ask+bid)/2.0)*10_000.0) else null
         }.toMap()
-        val changes=(0 until tickerRows.length()).mapNotNull { i ->
-            val row=tickerRows.optJSONObject(i) ?: return@mapNotNull null
-            row.optString("symbol").takeIf { it in eligible }?.let { it to row.optString("priceChangePercent").toDoubleOrNull() }
-        }.toMap()
         val btcChange6h=runCatching {
             val btc=klines("BTCUSDT")
             if(btc.size>=25) (btc.last().close/btc[btc.size-25].close-1.0)*100.0 else null
