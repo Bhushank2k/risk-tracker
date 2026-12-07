@@ -5,6 +5,3 @@ local.properties
 *.iml
 captures/
 
-.env
-.env.*
-!.env.example
