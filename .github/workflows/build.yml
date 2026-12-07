@@ -38,7 +38,7 @@ jobs:
           gradle-version: '8.13'
 
       - name: Run Android unit tests
-        run: gradle testDebugUnitTest :scanner-core:test --no-daemon
+        run: gradle testDebugUnitTest :scanner-core:test :cloud-scanner:test :cloud-scanner:installDist --no-daemon
 
       - name: Run scanner-core JVM tests
         if: always()
