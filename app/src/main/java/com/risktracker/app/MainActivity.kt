@@ -291,8 +291,8 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 37 -> "Daily Target & Risk"
                 38 -> "India Business Tax Center"
                 40 -> "Trading Analytics"
-                41 -> "Early Pump Scanner"
-                42 -> "Dumping Detection"
+                41 -> "Pump & Dump Radar"
+                42 -> "Pump & Dump Radar"
                 else -> "Explore"
             }
 
@@ -463,8 +463,8 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 }
                 1 -> TradeJournalScreen(exchangeFills)
                 40 -> TradingAnalyticsScreen(exchangeFills, exchangeSyncStatus, entries, trades, importedPnl)
-                41 -> EarlyPumpScannerScreen()
-                42 -> DumpingScannerScreen()
+                41 -> PumpDumpRadarScreen()
+                42 -> PumpDumpRadarScreen()
                 2 -> CombinedTradingCalculatorScreen(
                     input = input,
                     accountEquity = BinanceAccountSnapshotStore(context).load()?.let { it.spot.valueUsdt + it.futures.totalEquity },
