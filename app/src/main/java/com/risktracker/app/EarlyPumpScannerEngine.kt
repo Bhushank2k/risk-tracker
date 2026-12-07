@@ -16,7 +16,7 @@ data class EarlyPumpContext(
     val quoteVolume24h: Double,
     val spreadBps: Double?,
     val fundingRate: Double?,
-    val btcChange24hPct: Double?,
+    val btcChange6hPct: Double?,
     val openInterestChangePct: Double?,
     val orderBookImbalance: Double?
 )
@@ -140,7 +140,7 @@ object EarlyPumpScannerEngine {
             else -> 0
         }
         val coinMove = (last.close / rows[rows.size - 25].close - 1.0) * 100.0
-        val btcMove = context.btcChange24hPct
+        val btcMove = context.btcChange6hPct
         val rsPoints = if (btcMove != null && btcMove.isFinite()) when {
             coinMove - btcMove >= 3.0 -> 5
             coinMove - btcMove >= 1.0 -> 3
