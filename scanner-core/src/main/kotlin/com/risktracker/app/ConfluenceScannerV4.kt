@@ -60,9 +60,10 @@ import kotlin.math.min
     trendStrengthConfirmed: Boolean = false
 ): Boolean {
 
-    // Volume, momentum, structure and ADX are supporting confluence inputs;
-    // only hard safety gates, entry confirmation and the balanced score decide READY.
-    return liquid && geometry && rewardRisk && funding && volatility &&
+    // Funding is contextual rather than a standalone veto. Volume, momentum,
+    // structure and ADX are supporting confluence inputs; execution and risk
+    // gates plus the balanced score decide READY.
+    return liquid && geometry && rewardRisk && volatility &&
         notExtended && entryConfirmed && score >= 70
 }
 
@@ -108,21 +109,23 @@ import kotlin.math.min
             (isLong && it < -0.15) || (!isLong && it > 0.15) } == true
         val fundingKnownUnsafe = micro.fundingRate?.let { it.isFinite() && !isFundingDataAcceptable(side, it) } == true
         val lowLiquidity = !quoteVolume.isFinite() || quoteVolume < MIN_TRADE_QUOTE_VOLUME_USD
-        val unsafe = stale || lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe || fundingKnownUnsafe
+        // Funding is displayed as a cost/context warning, not a signal-killing gate.
+        val unsafe = stale || lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe
         val score = (40.0 + abs(movePct) * 4.0 + (if (breakoutUp || breakoutDown) 5.0 else 0.0)).toInt().coerceIn(40, 65)
         val tier = if (unsafe) TradeIdeaSignalTier.AVOID else if (score >= 55) TradeIdeaSignalTier.DEVELOPING else TradeIdeaSignalTier.WATCH
         val riskCodes = buildSet {
             if (stale) add(TradeIdeaRiskCode.STALE_MARKET_DATA)
             if (lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe) add(TradeIdeaRiskCode.LOW_LIQUIDITY)
-            if (fundingKnownUnsafe) add(TradeIdeaRiskCode.ADVERSE_FUNDING)
             if (!unsafe) add(TradeIdeaRiskCode.WAITING_FOR_ENTRY_CONFIRMATION)
         }
         val warnings = when {
             stale -> "AVOID: Setup candle data is stale."
             lowLiquidity || spreadUnsafe || depthUnsafe || imbalanceUnsafe -> "AVOID: Known liquidity/spread condition is unsafe."
-            fundingKnownUnsafe -> "AVOID: Funding is known to be adverse for this direction."
-            micro.spreadBps == null || micro.bidDepthUsd == null || micro.askDepthUsd == null || micro.fundingRate?.isFinite() != true ->
-                "WATCH ONLY: Mover detected; spread, depth or funding is unverified. These must pass before READY."
+            micro.spreadBps == null || micro.bidDepthUsd == null || micro.askDepthUsd == null ->
+                "WATCH ONLY: Mover detected; spread and order-book depth must be verified before READY."
+            fundingKnownUnsafe -> "SUPPORTING: Funding is adverse for this direction; account for its cost, but it is not a standalone veto."
+            micro.fundingRate?.isFinite() != true ->
+                "SUPPORTING: Funding data is unavailable; review it before execution, but it does not independently block a setup."
             else -> "WATCH ONLY: Directional momentum detected. Entry, structure and indicator confirmation are still pending."
         }
         return V2TradePlan(
@@ -270,7 +273,10 @@ import kotlin.math.min
             val requiredRelativeVolume = confluenceExecutionVolumeThreshold(s.name)
             val volumeConfirmed = rv >= requiredRelativeVolume
             val atrPct=atr/cur.close*100
-            val volatility=atrPct in .12..3.0 && confluenceVolatilityExpansionAcceptable(atr,baselineAtr)
+            // A minimum ATR% was suppressing quiet but tradable markets. Keep a
+            // finite positive ATR and an upper volatility/expansion safety limit.
+            val volatility=atrPct.isFinite() && atrPct > 0.0 && atrPct <= 3.0 &&
+                confluenceVolatilityExpansionAcceptable(atr,baselineAtr)
             val entry=exec.close
             val extended=confluenceEntryWithinExtension(entry, s.level, atr)
             val stop=if(long)setupCandles.takeLast(3).minOf{it.low}-atr*.2 else setupCandles.takeLast(3).maxOf{it.high}+atr*.2
@@ -319,7 +325,7 @@ import kotlin.math.min
             if(!fundingOk)blocks.add(if(fundingUnavailable)"funding data unavailable" else "adverse funding"); if(!volatility)blocks.add("ATR%"); if(!extended)blocks.add("extended entry")
             if(!volumeConfirmed)blocks.add("relative volume is weak (supporting factor)"); if(!momentum)blocks.add("RSI momentum is not aligned (supporting factor)"); if(!adxConfirmed)blocks.add(if(s.range) "ADX range confirmation absent (supporting factor)" else "ADX/DI trend confirmation absent (supporting factor)"); if(!structureConfirmed)blocks.add("higher-timeframe structure is mixed (supporting factor)"); if(score<55)blocks.add("score below developing threshold")
             if(!sequential.ready)blocks.add("sequential context: ${sequential.reason} (supporting, not a veto)")
-            val hardRiskPass = liquid && geometry && rr && fundingOk && volatility && extended && horizonSupported
+            val hardRiskPass = liquid && geometry && rr && volatility && extended && horizonSupported
             // READY requires safety, score and the actual execution trigger. ADX, RSI momentum,
             // volume, swing structure and sequential context contribute to score/explanation,
             // but are no longer stacked as independent vetoes.
@@ -330,7 +336,7 @@ import kotlin.math.min
             val knownUnsafe = spread?.let { !it.isFinite() || it !in 0.0..MAX_TRADE_SPREAD_BPS } == true ||
                 listOf(bidDepth, askDepth).any { it?.let { d -> !d.isFinite() || d < MIN_BOOK_SIDE_DEPTH_USD } == true } ||
                 depth?.let { !it.isFinite() || it !in -1.0..1.0 || (long && it < -0.15) || (!long && it > 0.15) } == true ||
-                (funding != null && funding.isFinite() && !fundingOk) || !geometry
+                !geometry
             val signalTier = when {
                 ready -> TradeIdeaSignalTier.READY
                 knownUnsafe -> TradeIdeaSignalTier.AVOID
@@ -343,8 +349,6 @@ import kotlin.math.min
                 if (!geometry) add(TradeIdeaRiskCode.INVALID_STOP)
                 if (!rr) add(TradeIdeaRiskCode.INSUFFICIENT_REWARD_RISK)
                 if (!horizonSupported) add(TradeIdeaRiskCode.UNSUPPORTED_TIMEFRAME)
-                if (fundingUnavailable) add(TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE)
-                else if (!fundingOk) add(TradeIdeaRiskCode.ADVERSE_FUNDING)
                 if (!volatility) add(TradeIdeaRiskCode.VOLATILITY_OUT_OF_RANGE)
                 if (!extended) add(TradeIdeaRiskCode.EXTENDED_ENTRY)
                 if (!volumeConfirmed) add(TradeIdeaRiskCode.LOW_RELATIVE_VOLUME)
@@ -361,9 +365,9 @@ import kotlin.math.min
                 !geometry->"BLOCK: Structural stop is invalid or outside 0.35–2.5 ATR."
                 !rr->"BLOCK: Target 1 estimated net reward/risk is below 2R after costs."
                 !horizonSupported->"BLOCK: This mode is not validated. Current scanner inputs are H4/H1/M15/M5; the mode is not supported."
-                fundingUnavailable->"WATCH: Funding data unavailable; READY requires verified funding data."
-                !fundingOk->"BLOCK: Funding is extremely adverse to this direction."
-                !volatility->"BLOCK: ATR% is outside 0.12–3.0% or volatility expanded over 1.8× versus the prior ATR window."
+                fundingUnavailable->"SUPPORTING: Funding data is unavailable; review its cost before execution."
+                !fundingOk->"SUPPORTING: Funding is adverse to this direction; it is not a standalone veto."
+                !volatility->"BLOCK: ATR% is invalid/above 3.0% or volatility expanded over 1.8× versus the prior ATR window."
                 !extended->"BLOCK: Price is extended from setup level; do not chase."
                 !volumeConfirmed->"SUPPORTING: Relative volume is below ${requiredRelativeVolume}×; not a veto."
                 !momentum->"SUPPORTING: RSI momentum is not fully aligned; not a veto."
