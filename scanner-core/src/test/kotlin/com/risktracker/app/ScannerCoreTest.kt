@@ -28,8 +28,8 @@ class ScannerCoreTest {
         assertEquals(2, confluenceScore(false, false, false, Double.NaN, false, false, true, false, adxConfirmed = false, btcContextAvailable = true))
     }
 
-    @Test fun unavailableFundingFailsClosedAndAllConfiguredHorizonsAreSupported() {
-        assertFalse(isConfluenceReady(true, true, true, false, true, true, true, true, true, 100))
+    @Test fun fundingContextIsAdvisoryAndAllConfiguredHorizonsAreSupported() {
+        assertTrue(isConfluenceReady(true, true, true, false, true, true, true, true, true, 100))
         assertTrue(isTradeIdeaHorizonSupported("Scalp"))
         assertTrue(isTradeIdeaHorizonSupported("Intraday"))
         assertTrue(isTradeIdeaHorizonSupported("Swing"))
