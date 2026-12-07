@@ -84,11 +84,6 @@ internal fun evaluateTradeIdeaEligibility(
         return if (isLong) listOf("bull", "up", "long", "positive").any { value.contains(it) }
         else listOf("bear", "down", "short", "negative").any { value.contains(it) }
     }
-    fun opposes(bias: String): Boolean {
-        val value = bias.lowercase()
-        return if (isLong) listOf("bear", "down", "short", "negative").any { value.contains(it) }
-        else listOf("bull", "up", "long", "positive").any { value.contains(it) }
-    }
     val isScalp = idea.horizon.startsWith("Scalp", true)
     val isSwing = idea.horizon.startsWith("Swing", true)
     // Explicit reversal setups may trade against the prevailing trend; their
@@ -103,7 +98,6 @@ internal fun evaluateTradeIdeaEligibility(
     val trendAligned = validSide && supports(trendBias)
     val contextAligned = validSide && supports(contextBias)
     val executionTrend = validSide && supports(idea.bias5m)
-    val executionOpposes = validSide && opposes(idea.bias5m)
 
     val strategyStop = idea.strategyChecks.firstOrNull { it.first.startsWith("Stop-loss", true) }?.second
     val strategyTarget = idea.strategyChecks.firstOrNull { it.first.startsWith("Target 1", true) }?.second
@@ -192,7 +186,7 @@ internal fun evaluateTradeIdeaEligibility(
         hardFailed -> { state = TradeIdeaEligibilityState.AVOID; reason = "A mandatory safety, liquidity or validated-plan gate failed." }
         !stopNotHit -> { state = TradeIdeaEligibilityState.AVOID; reason = "Live price has reached or crossed the stop." }
         !fresh -> { state = TradeIdeaEligibilityState.AVOID; reason = "Market snapshot has expired." }
-                hardUnknown -> { state = TradeIdeaEligibilityState.WAIT; reason = "A mandatory market-data or strategy-validation value is unavailable; refresh data before considering entry." }
+        hardUnknown -> { state = TradeIdeaEligibilityState.WAIT; reason = "A mandatory market-data or strategy-validation value is unavailable; refresh data before considering entry." }
         favorableExtension -> { state = TradeIdeaEligibilityState.AVOID; reason = "Price has moved beyond the permitted entry distance; do not chase." }
         requireEntryConfirmation && pendingConfirmation -> { state = TradeIdeaEligibilityState.WAIT; reason = "Mandatory entry confirmation is still pending." }
         !scoreEligible -> { state = TradeIdeaEligibilityState.WAIT; reason = "Setup score is below the existing READY qualification threshold." }
