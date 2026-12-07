@@ -1611,7 +1611,7 @@ private fun DailyTradeIdeasFeedScreen() {
     // Shortlisting belongs in a separate view; it must never hide scanner diagnostics.
     val horizonIdeas = liveIdeas.filter { horizonFilter == "All" || it.horizon.startsWith(horizonFilter, ignoreCase = true) }
     var strategyFilter by remember { mutableStateOf("All strategies") }
-    val modeIdeas = horizonIdeas.filter { tradeIdeaMatchesStrategyFilter(it, strategyFilter) }
+    val modeIdeas = horizonIdeas.filter { tradeIdeaMatchesStrategyFilter(it.setup, strategyFilter) }
     var sortMode by remember { mutableStateOf("Score") }
     val rankedIdeas = modeIdeas.sortedWith(
         compareBy<TradeIdea> {
@@ -1922,8 +1922,8 @@ private fun ScannerStat(label: String, value: String, modifier: Modifier = Modif
     } }
 }
 
-internal fun tradeIdeaMatchesStrategyFilter(idea: TradeIdea, filter: String): Boolean {
-    val setup = idea.setup.lowercase(Locale.US)
+internal fun tradeIdeaMatchesStrategyFilter(setupName: String, filter: String): Boolean {
+    val setup = setupName.lowercase(Locale.US)
     return when (filter) {
         "Breakout + retest" -> setup.contains("breakout") || setup.contains("retest")
         "Trend pullback" -> setup.contains("trend pullback")
