@@ -428,13 +428,13 @@ class MomentumBreakoutPullbackStrategyTest {
             val close = if (i < 30) 100.0 + (i % 3) * 0.05 else 100.1
             ScanCandle(close + 0.2, close - 0.2, close, 100.0, 1_000_000L + i * 900_000L, close - 0.02)
         }.toMutableList()
-        rows[30] = ScanCandle(103.0, 100.0, 102.5, 250.0, 28_000_000L, 100.1)
+        rows[35] = ScanCandle(103.0, 100.0, 102.5, 250.0, 32_500_000L, 100.1)
         if (withRetest) {
-            rows[31] = ScanCandle(102.7, 100.2, 101.0, 150.0, 28_900_000L, 102.0)
-            rows[32] = ScanCandle(102.8, 100.8, 102.6, 180.0, 29_800_000L, 101.0)
+            rows[36] = ScanCandle(102.7, 100.2, 101.0, 150.0, 33_400_000L, 102.0)
+            rows[37] = ScanCandle(102.8, 100.8, 102.6, 180.0, 34_300_000L, 101.0)
         } else {
-            rows[31] = ScanCandle(103.2, 102.0, 102.8, 140.0, 28_900_000L, 102.5)
-            rows[32] = ScanCandle(103.5, 102.5, 103.2, 150.0, 29_800_000L, 102.8)
+            rows[36] = ScanCandle(103.2, 102.0, 102.8, 140.0, 33_400_000L, 102.5)
+            rows[37] = ScanCandle(103.5, 102.5, 103.2, 150.0, 34_300_000L, 102.8)
         }
         return rows
     }
