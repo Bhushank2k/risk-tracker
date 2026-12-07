@@ -78,6 +78,8 @@ object DumpingScannerDataSource {
             .filter { it.score>=config.minimumScore }.sortedWith(compareByDescending<DumpingSignal>{it.score}.thenByDescending{it.quoteVolume24h})
         DumpingScanResult(merged,universe.size,eligible.size,failed.get(),System.currentTimeMillis())
     }
+    suspend fun latestCompletedCandle(symbol:String):MarketCandle? = klines(symbol).lastOrNull()
+
     private suspend fun klines(symbol:String):List<MarketCandle> = withContext(Dispatchers.IO) {
         val now=System.currentTimeMillis()
         cache[symbol]?.takeIf { now-it.first<45_000 }?.let { return@withContext it.second }
