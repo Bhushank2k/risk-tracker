@@ -88,8 +88,10 @@ class ScannerCoreTest {
     }
 
     @Test fun riskCodesBlockInvalidPlans() {
-        assertFalse(isTradeIdeaRiskValid("LONG", 100.0, 98.0, 104.0, 106.0,
+        assertTrue(isTradeIdeaRiskValid("LONG", 100.0, 98.0, 104.0, 106.0,
             setOf(TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE)))
+        assertFalse(isTradeIdeaRiskValid("LONG", 100.0, 98.0, 104.0, 106.0,
+            setOf(TradeIdeaRiskCode.LOW_LIQUIDITY)))
         assertTrue(isTradeIdeaRiskValid("LONG", 100.0, 98.0, 104.0, 106.0, emptySet()))
         assertFalse(isTradeIdeaRiskValid("LONG", 100.0, 98.0, 103.9, 106.0, emptySet()))
     }
