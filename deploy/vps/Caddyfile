@@ -1,0 +1,8 @@
+{
+    email {$ACME_EMAIL}
+}
+
+{$ALERT_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy alerts:8080
+}
