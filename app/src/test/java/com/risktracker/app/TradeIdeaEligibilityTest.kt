@@ -153,11 +153,14 @@ class TradeIdeaEligibilityTest {
     }
 
     @Test
-    fun missingFundingDataWaitsForFreshData() {
+    fun missingFundingDataIsAdvisoryAndDoesNotDelayOtherwiseQualifiedEntry() {
         val result = evaluateTradeIdeaEligibility(idea(funding = null))
-        assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
         assertFalse(result.hardGateBlocked)
-        assertTrue(result.hasUnavailableHardGate)
+        assertFalse(result.hasUnavailableHardGate)
+        assertTrue(result.checks.any {
+            it.label.startsWith("Funding context") && !it.hardGate && it.passed == null
+        })
     }
 
     @Test
