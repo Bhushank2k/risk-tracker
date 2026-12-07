@@ -109,7 +109,7 @@ class PumpDumpBackgroundWorker(context: Context, params: WorkerParameters) : Cor
             val nextPump = pumpResult.signals.filter { it.stage == EarlyPumpStage.PRE_BREAKOUT }
             nextPump.forEach { signal ->
                 val prior = previousPump[signal.symbol]
-                if (prior == null || prior.optLong("closeTime") < signal.candleCloseTime) {
+                if (prior == null) {
                     PumpDumpBackgroundMonitor.notifyOnce(app,
                         "pump-watch-${signal.symbol}-${signal.candleCloseTime}",
                         "EARLY PUMP WATCH · ${signal.symbol}",
@@ -123,7 +123,7 @@ class PumpDumpBackgroundWorker(context: Context, params: WorkerParameters) : Cor
                 val candle = EarlyPumpScannerDataSource.latestCompletedCandle(symbol)
                 val watchedClose = watch.optLong("closeTime")
                 val resistance = watch.optDouble("resistance", Double.NaN)
-                if (candle != null && candle.closeTime > watchedClose &&
+                if (candle != null && candle.closeTime > watchedClose && candle.closeTime - watchedClose <= 60L * 60L * 1000L &&
                     resistance.isFinite() && candle.close >= resistance * 1.001 && candle.close > candle.open) {
                     val entry = resistance * 1.001
                     val stop = watch.optDouble("invalidation", Double.NaN)
@@ -157,7 +157,7 @@ class PumpDumpBackgroundWorker(context: Context, params: WorkerParameters) : Cor
                 val candle = DumpingScannerDataSource.latestCompletedCandle(symbol)
                 val watchedClose = watch.optLong("closeTime")
                 val support = watch.optDouble("support", Double.NaN)
-                if (candle != null && candle.closeTime > watchedClose &&
+                if (candle != null && candle.closeTime > watchedClose && candle.closeTime - watchedClose <= 60L * 60L * 1000L &&
                     support.isFinite() && candle.close <= support * 0.999 && candle.close < candle.open) {
                     val entry = support * 0.999
                     val stop = watch.optDouble("invalidation", Double.NaN)
