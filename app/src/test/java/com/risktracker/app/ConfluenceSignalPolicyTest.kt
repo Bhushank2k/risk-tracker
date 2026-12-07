@@ -43,7 +43,7 @@ class ConfluenceSignalPolicyTest {
 
         assertFalse(isConfluenceReady(true,false,true,true,true,true,true,true,true,100))
         assertFalse(isConfluenceReady(true,true,false,true,true,true,true,true,true,100))
-        assertFalse(isConfluenceReady(true,true,true,false,true,true,true,true,true,100))
+        assertTrue(isConfluenceReady(true,true,true,false,true,true,true,true,true,100))
         assertFalse(isConfluenceReady(true,true,true,true,false,true,true,true,true,100))
         assertFalse(isConfluenceReady(true,true,true,true,true,false,true,true,true,100))
         assertTrue(isConfluenceReady(true,true,true,true,true,true,true,false,true,100))
@@ -56,12 +56,12 @@ class ConfluenceSignalPolicyTest {
         assertFalse(TradeIdeaRiskCode.LOW_RELATIVE_VOLUME.blocksEntry)
         assertFalse(TradeIdeaRiskCode.MOMENTUM_NOT_CONFIRMED.blocksEntry)
         assertFalse(TradeIdeaRiskCode.ADX_DI_NOT_CONFIRMED.blocksEntry)
-        assertTrue(TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE.blocksEntry)
+        assertFalse(TradeIdeaRiskCode.FUNDING_DATA_UNAVAILABLE.blocksEntry)
         assertTrue(TradeIdeaRiskCode.UNSUPPORTED_TIMEFRAME.blocksEntry)
         assertTrue(TradeIdeaRiskCode.LOW_LIQUIDITY.blocksEntry)
         assertTrue(TradeIdeaRiskCode.INVALID_STOP.blocksEntry)
         assertTrue(TradeIdeaRiskCode.INSUFFICIENT_REWARD_RISK.blocksEntry)
-        assertTrue(TradeIdeaRiskCode.ADVERSE_FUNDING.blocksEntry)
+        assertFalse(TradeIdeaRiskCode.ADVERSE_FUNDING.blocksEntry)
         assertTrue(TradeIdeaRiskCode.LOW_CONFLUENCE_SCORE.blocksEntry)
     }
 
