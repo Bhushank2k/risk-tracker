@@ -87,7 +87,7 @@ object EarlyPumpScannerDataSource {
                                 openInterestChangePct=null,
                                 orderBookImbalance=null
                             )
-                            EarlyPumpScannerEngine.analyze(symbol,candles,context,config)
+                            EarlyPumpScannerEngine.analyze(symbol,candles,context,config.copy(minimumScore=0))
                         } catch(cancel:CancellationException) { throw cancel }
                         catch(_:Exception) { failed.incrementAndGet(); null }
                     }
@@ -103,12 +103,13 @@ object EarlyPumpScannerDataSource {
                         val imbalance=runCatching { orderBookImbalance(signal.symbol) }.getOrNull()
                         val candleRows=klines(signal.symbol)
                         val ctx=EarlyPumpContext(signal.quoteVolume24h,signal.spreadBps,signal.fundingRate,btc24h,oi,imbalance)
-                        EarlyPumpScannerEngine.analyze(signal.symbol,candleRows,ctx,config) ?: signal
+                        EarlyPumpScannerEngine.analyze(signal.symbol,candleRows,ctx,config.copy(minimumScore=0)) ?: signal
                     }
                 }
             }.awaitAll()
         }
         val merged=(signals.filterNot { s -> enriched.any { it.symbol==s.symbol } } + enriched)
+            .filter { it.score >= config.minimumScore }
             .sortedWith(compareByDescending<EarlyPumpSignal>{it.score}.thenByDescending{it.quoteVolume24h})
         EarlyPumpScanResult(merged,universe.size,eligible.size,eligible.size,failed.get(),System.currentTimeMillis())
     }
