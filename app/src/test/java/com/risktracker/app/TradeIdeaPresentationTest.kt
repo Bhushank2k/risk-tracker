@@ -24,4 +24,14 @@ class TradeIdeaPresentationTest {
         assertNotEquals(long, short)
         assertNotEquals(long, otherSetup)
     }
+    @Test fun strategyFiltersSeparatePrimarySetupFamilies() {
+        assertEquals(true, tradeIdeaMatchesStrategyFilter("Breakout + retest + Trend pullback", "Breakout + retest"))
+        assertEquals(true, tradeIdeaMatchesStrategyFilter("Trend pullback", "Trend pullback"))
+        assertEquals(true, tradeIdeaMatchesStrategyFilter("Range reversal", "Range reversal"))
+        assertEquals(true, tradeIdeaMatchesStrategyFilter("Bollinger Band Reversal", "Range reversal"))
+        assertEquals(false, tradeIdeaMatchesStrategyFilter("Futures Squeeze", "Breakout + retest"))
+        assertEquals(true, tradeIdeaMatchesStrategyFilter("Futures Squeeze", "Other"))
+        assertEquals(true, tradeIdeaMatchesStrategyFilter("Anything", "All strategies"))
+    }
+
 }
