@@ -1,4 +1,6 @@
-# Risk Tracker — scheduled cloud Intraday scanner
+# Risk Tracker cloud Intraday scanner
+
+For the provider-neutral, lower-cost Linux VPS deployment with Docker Compose, automatic HTTPS, Telegram notifications and a one-minute cron schedule, start with [deploy/vps/README.md](../deploy/vps/README.md). The Cloud Run Job steps below are an alternative for users who prefer Google Cloud.
 
 The cloud worker runs the same Kotlin Confluence V4 strategy and risk engine in `scanner-core/` that the Android app uses. It is a read-only Binance USD-M Futures scanner: it never requests trading credentials and never places or manages orders.
 
