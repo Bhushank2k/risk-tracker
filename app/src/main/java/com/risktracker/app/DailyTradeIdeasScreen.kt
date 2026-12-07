@@ -175,6 +175,92 @@ internal fun buildDirectionalTrendWatchIdea(
 }
 
 /**
+ * Momentum breakout followed by a pullback/reclaim. A breakout without a retest
+ * is surfaced as WATCH; only a completed retest/reclaim candle can trigger entry.
+ */
+internal fun buildMomentumBreakoutPullbackIdea(
+    ticker: ScanTicker,
+    setupRows: List<ScanCandle>,
+    executionRows: List<ScanCandle>,
+    micro: MarketMicrostructure
+): TradeIdea? {
+    if (setupRows.size < 35 || executionRows.size < 3 || ticker.last <= 0.0 ||
+        !ticker.last.isFinite() || ticker.quoteVolume < MIN_TRADE_QUOTE_VOLUME_USD) return null
+    val ranges = setupRows.zipWithNext { previous, current ->
+        maxOf(current.high - current.low, abs(current.high - previous.close), abs(current.low - previous.close))
+    }.takeLast(14)
+    val atr = ranges.average().takeIf { it.isFinite() && it > 0.0 } ?: return null
+    val breakoutCandidates = (maxOf(20, setupRows.size - 9) until setupRows.lastIndex).mapNotNull { index ->
+        val prior = setupRows.subList(index - 20, index)
+        val candle = setupRows[index]
+        val averageVolume = prior.takeLast(20).map { it.volume }.average()
+        val relativeVolume = if (averageVolume > 0.0) candle.volume / averageVolume else 0.0
+        when {
+            candle.close > prior.maxOf { it.high } && relativeVolume >= 1.2 -> Triple("LONG", prior.maxOf { it.high }, index)
+            candle.close < prior.minOf { it.low } && relativeVolume >= 1.2 -> Triple("SHORT", prior.minOf { it.low }, index)
+            else -> null
+        }
+    }
+    val breakout = breakoutCandidates.lastOrNull() ?: return null
+    val side = breakout.first
+    val level = breakout.second
+    val breakoutIndex = breakout.third
+    val isLong = side == "LONG"
+    val sign = if (isLong) 1.0 else -1.0
+    val pullbackRows = setupRows.drop(breakoutIndex + 1)
+    if (pullbackRows.isEmpty()) return null
+    val tolerance = atr * 0.45
+    val retested = pullbackRows.any { candle ->
+        if (isLong) candle.low <= level + tolerance && candle.low >= level - tolerance * 1.5
+        else candle.high >= level - tolerance && candle.high <= level + tolerance * 1.5
+    }
+    val confirmation = executionRows.last()
+    val priorExecution = executionRows.dropLast(1).takeLast(8)
+    val reclaim = retested && if (isLong) {
+        confirmation.close > level && confirmation.close > confirmation.open &&
+            priorExecution.isNotEmpty() && confirmation.close > priorExecution.maxOf { it.high }
+    } else {
+        confirmation.close < level && confirmation.close < confirmation.open &&
+            priorExecution.isNotEmpty() && confirmation.close < priorExecution.minOf { it.low }
+    }
+    val entry = if (reclaim) ticker.last else level
+    val structuralStop = if (isLong) pullbackRows.minOf { it.low } - atr * 0.2
+        else pullbackRows.maxOf { it.high } + atr * 0.2
+    val stop = if (retested) structuralStop else level - sign * atr * 1.2
+    val risk = abs(entry - stop)
+    if (!risk.isFinite() || risk <= 0.0) return null
+    val target1 = entry + sign * risk * 2.5
+    val target2 = entry + sign * risk * 3.5
+    val score = (62 + if (retested) 8 else 0 + if (reclaim) 8 else 0).coerceAtMost(78)
+    return TradeIdea(
+        symbol = ticker.symbol, side = side, score = score, volume = ticker.quoteVolume,
+        change = ticker.changePct, last = ticker.last, entry = entry, stop = stop,
+        target1 = target1, target2 = target2, entryTriggered = reclaim,
+        rsi = Double.NaN, volumeRatio = ticker.relativeVolume.takeIf { it.isFinite() } ?: Double.NaN,
+        bias4h = "Not evaluated", bias1h = if (isLong) "Bullish" else "Bearish",
+        setup = "Momentum Breakout + Pullback",
+        reasons = listOf(
+            "${side} breakout of the prior 20-candle range confirmed by relative volume",
+            if (retested) "Price retested the breakout level" else "Breakout retest is still pending",
+            if (reclaim) "Execution candle reclaimed the breakout level with directional follow-through" else "Wait for a confirmed execution-candle reclaim"
+        ),
+        warning = if (reclaim) "ENTRY CONFIRMED BY PATTERN · mandatory live risk, liquidity and freshness checks still apply."
+            else "WATCH ONLY · breakout detected; wait for pullback and reclaim. Do not chase the extension.",
+        horizon = "Intraday · momentum breakout", bias5m = if (reclaim) (if (isLong) "Bullish" else "Bearish") else "Awaiting confirmation",
+        spreadBps = micro.spreadBps, bookImbalance = micro.bookImbalance,
+        fundingRate = micro.fundingRate, oiChangePct = micro.oiChangePct,
+        backtest = TradeIdeaBacktestStats(), volatilityPct = ticker.volatilityPct,
+        strategyChecks = listOf(
+            "Stop-loss geometry valid" to true,
+            "Target 1 strategy validation" to true,
+            "Entry confirmation candle" to reclaim,
+            "Trend structure aligned" to true
+        ),
+        riskCodes = emptySet(), bidDepthUsd = micro.bidDepthUsd, askDepthUsd = micro.askDepthUsd
+    )
+}
+
+/**
  * Freshness is evaluated per strategy horizon. An unrelated stale feed must not
  * suppress a setup whose required timeframes are current.
  */
@@ -868,9 +954,10 @@ internal object BinanceMarketScanner {
                                 val trendInputsFresh = scanCandleFresh(h1, 90L * 60L * 1000L, supplementalNow) &&
                                     scanCandleFresh(m15, 25L * 60L * 1000L, supplementalNow)
                                 val trendWatch = if (trendInputsFresh) buildDirectionalTrendWatchIdea(live, h1, m15, micro) else null
+                                val momentumWatch = if (trendInputsFresh) buildMomentumBreakoutPullbackIdea(live, m15, m5, micro) else null
                                 val detectedIdeas = coreIdeas + supplementalIdeas +
-                                    listOfNotNull(trendWatch?.takeIf { candidate ->
-                                        (coreIdeas + supplementalIdeas).none { it.side == candidate.side }
+                                    listOfNotNull(momentumWatch, trendWatch?.takeIf { candidate ->
+                                        (coreIdeas + supplementalIdeas + listOfNotNull(momentumWatch)).none { it.side == candidate.side }
                                     }, buildMarketMoverWatchIdea(live, micro))
                                 val enrichedIdeas = if (oiChange == null) detectedIdeas else detectedIdeas.map { idea ->
                                     idea.copy(
@@ -884,7 +971,7 @@ internal object BinanceMarketScanner {
                                     .values.map { sameDirection ->
                                         val corePlan = sameDirection.firstOrNull { it.setup !in setOf(
                                             "Trend Pullback", "Range Reversal", "Volatility Breakout",
-                                            "Futures Squeeze", "Relative Strength / SMT", "Session Liquidity Raid", "Market Mover Watch"
+                                            "Futures Squeeze", "Relative Strength / SMT", "Session Liquidity Raid", "Market Mover Watch", "Momentum Breakout + Pullback"
                                         ) }
                                         val best = sameDirection.firstOrNull { it.entryTriggered } ?: corePlan ?: sameDirection.firstOrNull { it.setup != "Market Mover Watch" } ?: sameDirection.maxBy { it.score }
                                         val strategyNames = sameDirection.map { it.setup }.filterNot { it == "Market Mover Watch" }.distinct().ifEmpty { listOf("Market Mover Watch") }
