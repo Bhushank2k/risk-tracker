@@ -421,3 +421,48 @@ class ScannerTimeframeFreshnessTest {
         )
     }
 }
+
+class MomentumBreakoutPullbackStrategyTest {
+    private fun setupRows(withRetest: Boolean): List<ScanCandle> {
+        val rows = (0 until 40).map { i ->
+            val close = if (i < 30) 100.0 + (i % 3) * 0.05 else 100.1
+            ScanCandle(close + 0.2, close - 0.2, close, 100.0, 1_000_000L + i * 900_000L, close - 0.02)
+        }.toMutableList()
+        rows[30] = ScanCandle(103.0, 100.0, 102.5, 250.0, 28_000_000L, 100.1)
+        if (withRetest) {
+            rows[31] = ScanCandle(102.7, 100.2, 101.0, 150.0, 28_900_000L, 102.0)
+            rows[32] = ScanCandle(102.8, 100.8, 102.6, 180.0, 29_800_000L, 101.0)
+        } else {
+            rows[31] = ScanCandle(103.2, 102.0, 102.8, 140.0, 28_900_000L, 102.5)
+            rows[32] = ScanCandle(103.5, 102.5, 103.2, 150.0, 29_800_000L, 102.8)
+        }
+        return rows
+    }
+
+    private fun executionRows(): List<ScanCandle> = (0 until 12).map { i ->
+        val close = 102.0 + i * 0.05
+        ScanCandle(close + 0.15, close - 0.15, close, 100.0, 30_000_000L + i * 300_000L, close - 0.05)
+    }
+
+    @Test
+    fun breakoutWithoutRetestIsWatchOnly() {
+        val idea = buildMomentumBreakoutPullbackIdea(
+            ScanTicker("TESTUSDT", 20_000_000.0, 3.0, 103.2, 2.0, relativeVolume = 1.5),
+            setupRows(false), executionRows(), MarketMicrostructure(4.0, 0.2, 0.0, 0.0, 20_000.0, 20_000.0)
+        )
+        assertEquals("Momentum Breakout + Pullback", idea?.setup)
+        assertEquals("LONG", idea?.side)
+        assertFalse(idea?.entryTriggered ?: true)
+    }
+
+    @Test
+    fun pullbackReclaimCanTriggerPatternButStillNeedsEligibilityChecks() {
+        val idea = buildMomentumBreakoutPullbackIdea(
+            ScanTicker("TESTUSDT", 20_000_000.0, 3.0, 102.6, 2.0, relativeVolume = 1.5),
+            setupRows(true), executionRows(), MarketMicrostructure(4.0, 0.2, 0.0, 0.0, 20_000.0, 20_000.0)
+        )
+        assertEquals("Momentum Breakout + Pullback", idea?.setup)
+        assertTrue(idea?.entryTriggered ?: false)
+        assertTrue(idea?.strategyChecks?.any { it.first == "Entry confirmation candle" && it.second == true } == true)
+    }
+}
