@@ -217,11 +217,13 @@ class TradeIdeaEligibilityTest {
     }
 
     @Test
-    fun opposingExecutionTrendWaitsForAlignmentInsteadOfBecomingAnAbsoluteBlock() {
+    fun opposingExecutionTrendIsSupportingWhenEntryTriggerIsConfirmed() {
         val result = evaluateTradeIdeaEligibility(idea(bias5m = "Bearish"))
-        assertEquals(TradeIdeaEligibilityState.WAIT, result.state)
+        assertEquals(TradeIdeaEligibilityState.READY, result.state)
         assertFalse(result.hardGateBlocked)
-        assertTrue(result.reason.contains("wait for alignment"))
+        assertTrue(result.checks.any {
+            it.label.startsWith("5M execution trend aligned") && it.passed == false && !it.hardGate
+        })
     }
 
     @Test
