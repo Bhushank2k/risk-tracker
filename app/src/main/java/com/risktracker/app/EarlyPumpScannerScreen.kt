@@ -22,7 +22,7 @@ fun EarlyPumpScannerScreen() {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
-    var config by remember { mutableStateOf(EarlyPumpConfig()) }
+    val config = remember { EarlyPumpConfig() }
     fun scan() {
         if(loading) return
         loading=true; error=null
@@ -33,7 +33,7 @@ fun EarlyPumpScannerScreen() {
             loading=false
         }
     }
-    LaunchedEffect(config) {
+    LaunchedEffect(Unit) {
         scan()
         while (true) { delay(300_000L); scan() }
     }
@@ -46,28 +46,7 @@ fun EarlyPumpScannerScreen() {
                     style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        item {
-            Card {
-                Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text("Universe & thresholds",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                    Text("Enumerates all active USDT perpetual contracts. Candle analysis runs for every contract above the liquidity floor; order-book and open-interest enrichment is limited to the top 60 scored candidates to respect Binance request limits.",
-                        style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Minimum 24h quote volume: ${(config.minimumQuoteVolumeUsd/1_000_000.0).toInt()}M USDT")
-                    Slider(value=(config.minimumQuoteVolumeUsd/1_000_000.0).toFloat(),onValueChange={config=config.copy(minimumQuoteVolumeUsd=it.toDouble()*1_000_000.0)},valueRange=2f..20f)
-                    Text("Maximum spread: ${config.maximumSpreadBps.toInt()} bps")
-                    Slider(value=config.maximumSpreadBps.toFloat(),onValueChange={config=config.copy(maximumSpreadBps=it.toDouble())},valueRange=5f..40f)
-                    Text("Minimum opportunity score: ${config.minimumScore}/100")
-                    Slider(value=config.minimumScore.toFloat(),onValueChange={config=config.copy(minimumScore=it.toInt())},valueRange=35f..80f,steps=8)
-                    Button(onClick={scan()},enabled=!loading,modifier=Modifier.fillMaxWidth()) {
-                        Text(if(loading) "Scanning futures universe…" else "Scan all USDT perpetuals")
-                    }
-                    if(loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    error?.let { Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
-                    result?.let { Text("Updated ${SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(Date(it.updatedAt))} · ${it.universeCount} contracts · ${it.eligibleCount} liquid contracts · ${it.failedCount} data failures",
-                        style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
-            }
-        }
+        item { Text("Automatic mode · scans all active USDT perpetuals every 5 minutes while open. Built-in liquidity, spread and scoring rules are applied automatically; no manual thresholds.", style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
             Card {
                 Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
