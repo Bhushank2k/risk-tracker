@@ -112,6 +112,7 @@ private fun pageIcon(destination: Int): ImageVector = when (destination) {
     38 -> Icons.Filled.AccountBalanceWallet
     39 -> Icons.Filled.ShowChart
     40 -> Icons.Filled.ShowChart
+    41 -> Icons.Filled.ShowChart
     else -> Icons.Filled.Apps
 }
 
@@ -289,6 +290,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 37 -> "Daily Target & Risk"
                 38 -> "India Business Tax Center"
                 40 -> "Trading Analytics"
+                41 -> "Early Pump Scanner"
                 else -> "Explore"
             }
 
@@ -459,6 +461,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 }
                 1 -> TradeJournalScreen(exchangeFills)
                 40 -> TradingAnalyticsScreen(exchangeFills, exchangeSyncStatus, entries, trades, importedPnl)
+                41 -> EarlyPumpScannerScreen()
                 2 -> CombinedTradingCalculatorScreen(
                     input = input,
                     accountEquity = BinanceAccountSnapshotStore(context).load()?.let { it.spot.valueUsdt + it.futures.totalEquity },
