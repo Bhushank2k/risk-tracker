@@ -54,7 +54,7 @@ object DumpingScannerDataSource {
                         }
                         val live = BinanceFuturesStream.microstructure(symbol)
                         DumpingScannerEngine.analyze(symbol,candles,DumpingContext(volumes[symbol] ?: 0.0,
-                            live.spreadBps,null,btcChange,null,live.bookImbalance),config.copy(minimumScore=0))
+                            live.spreadBps,btcChange,null,live.bookImbalance),config.copy(minimumScore=0))
                     } catch (cancel:CancellationException) { throw cancel }
                     catch (_:Exception) { failed.incrementAndGet(); null }
                 }
