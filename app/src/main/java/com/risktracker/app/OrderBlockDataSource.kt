@@ -39,6 +39,8 @@ object OrderBlockDataSource {
             val volume=row.optString("quoteVolume").toDoubleOrNull() ?: return@mapNotNull null
             if (symbol in active && volume >= 5_000_000.0) symbol to volume else null
         }.sortedByDescending { it.second }.take(60).map { it.first }
+        // Start shared all-market ticker/book feeds and bounded depth streams for this liquid set.
+        BinanceFuturesStream.start(liquid.take(150))
         val gate=Semaphore(2)
         val found=coroutineScope {
             liquid.flatMap { symbol -> listOf("5m","15m").map { timeframe -> async {
