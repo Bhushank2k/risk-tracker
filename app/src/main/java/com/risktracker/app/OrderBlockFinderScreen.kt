@@ -32,6 +32,7 @@ fun OrderBlockFinderScreen() {
     }
     LaunchedEffect(Unit) { scan(); while(true) { delay(300_000L); scan() } }
     val rows=result?.signals.orEmpty().filter { side=="ALL" || it.side.name==side }
+    val readyRows=rows.filter { it.status==OrderBlockStatus.READY }
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item {
             Text("Order Block Finder",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
@@ -51,7 +52,7 @@ fun OrderBlockFinderScreen() {
             style=MaterialTheme.typography.labelMedium) }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         error?.let { msg -> item { Text(msg,color=MaterialTheme.colorScheme.error) } }
-        if (!loading && result!=null && rows.isEmpty()) item { Text("No fresh or mitigated order blocks found. This is a valid scan result.") }
+        if (!loading && result!=null && readyRows.isEmpty()) item { Text("No READY order-block retest confirmations right now. Fresh and mitigated zones are watch-only; wait for a completed 15m rejection candle.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }
         items(rows,key={"${it.symbol}-${it.side}-${it.candleCloseTime}"}) { block ->
             val key="${block.symbol}-${block.side}-${block.candleCloseTime}"
             Card(Modifier.fillMaxWidth().clickable { expanded=if(expanded==key)null else key }) {
@@ -68,11 +69,17 @@ fun OrderBlockFinderScreen() {
                         style=MaterialTheme.typography.bodyMedium)
                     Text("Current: ${"%.8f".format(block.currentPrice)} · Displacement: ${"%.2f".format(block.displacementPct)}% · RVOL: ${"%.2f".format(block.relativeVolume)}×",
                         style=MaterialTheme.typography.bodySmall)
+                    if (block.status==OrderBlockStatus.READY) {
+                        Text("READY · confirmed 15m retest rejection",fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+                        Text("Entry reference: ${"%.8f".format(block.entry)} · Stop: ${"%.8f".format(block.stop)}",style=MaterialTheme.typography.bodySmall)
+                        Text("Target 1 (1R): ${"%.8f".format(block.target1)} · Target 2 (2R): ${"%.8f".format(block.target2)}",style=MaterialTheme.typography.bodySmall)
+                        Text("Check spread, fees and position risk before acting.",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if(expanded==key) {
                         HorizontalDivider()
                         Text("Structure break: ${"%.8f".format(block.structureBreak)}",style=MaterialTheme.typography.bodySmall)
                         Text("Invalidation: ${"%.8f".format(block.invalidation)}",style=MaterialTheme.typography.bodySmall)
-                        Text("Entry idea: wait for price to revisit the zone and show a confirmed rejection. No automatic READY signal is implied.",
+                        Text(if(block.status==OrderBlockStatus.READY) "READY is based on the latest completed 15m retest/rejection candle; it can invalidate quickly." else "Watch only: wait for price to revisit the zone and show a confirmed rejection.",
                             style=MaterialTheme.typography.bodySmall)
                     }
                 }
