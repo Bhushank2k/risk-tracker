@@ -5,7 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 enum class OrderBlockSide { BULLISH, BEARISH }
-enum class OrderBlockStatus { FRESH, MITIGATED, INVALIDATED }
+enum class OrderBlockStatus { READY, FRESH, MITIGATED, INVALIDATED }
 
 data class OrderBlockSignal(
     val symbol: String,
@@ -19,7 +19,11 @@ data class OrderBlockSignal(
     val structureBreak: Double,
     val displacementPct: Double,
     val relativeVolume: Double,
-    val candleCloseTime: Long
+    val candleCloseTime: Long,
+    val entry: Double = 0.0,
+    val stop: Double = 0.0,
+    val target1: Double = 0.0,
+    val target2: Double = 0.0
 )
 
 object OrderBlockEngine {
@@ -51,13 +55,29 @@ object OrderBlockEngine {
             val later = rows.drop(i+2)
             val invalid = if (bullish) later.any { it.close < low } else later.any { it.close > high }
             val touched = if (bullish) later.any { it.low <= high } else later.any { it.high >= low }
-            val status = when { invalid -> OrderBlockStatus.INVALIDATED; touched -> OrderBlockStatus.MITIGATED; else -> OrderBlockStatus.FRESH }
+            val last = rows.last()
+            val retested = if (bullish) last.low <= high && last.high >= low else last.high >= low && last.low <= high
+            val rejection = if (bullish) retested && last.close > high && last.close > last.open
+                else retested && last.close < low && last.close < last.open
+            val status = when {
+                invalid -> OrderBlockStatus.INVALIDATED
+                rejection -> OrderBlockStatus.READY
+                touched -> OrderBlockStatus.MITIGATED
+                else -> OrderBlockStatus.FRESH
+            }
             if (status == OrderBlockStatus.INVALIDATED) continue
-            found += OrderBlockSignal(symbol,side,status,timeframe,low,high,rows.last().close,
-                if (bullish) low else high, if (bullish) swing else swingLow,
-                abs(next.close-next.open)/next.open*100.0,rvol,next.closeTime)
+            val entry = if (status == OrderBlockStatus.READY) last.close else 0.0
+            val stop = if (bullish) low else high
+            val risk = if (bullish) entry - stop else stop - entry
+            val target1 = if (risk > 0) entry + (if (bullish) risk else -risk) else 0.0
+            val target2 = if (risk > 0) entry + (if (bullish) 2*risk else -2*risk) else 0.0
+            found += OrderBlockSignal(symbol,side,status,timeframe,low,high,last.close,
+                stop, if (bullish) swing else swingLow,
+                abs(next.close-next.open)/next.open*100.0,rvol,next.closeTime,
+                entry.takeIf { status == OrderBlockStatus.READY } ?: 0.0,
+                stop,target1,target2)
         }
         return found.distinctBy { Triple(it.side,it.zoneLow,it.candleCloseTime) }
-            .sortedByDescending { it.candleCloseTime }.takeLast(3)
+            .sortedWith(compareBy<OrderBlockSignal> { if (it.status == OrderBlockStatus.READY) 0 else 1 }.thenByDescending { it.candleCloseTime }).takeLast(3)
     }
 }
