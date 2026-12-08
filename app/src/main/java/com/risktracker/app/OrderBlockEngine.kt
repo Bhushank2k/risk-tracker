@@ -78,6 +78,6 @@ object OrderBlockEngine {
                 stop,target1,target2)
         }
         return found.distinctBy { Triple(it.side,it.zoneLow,it.candleCloseTime) }
-            .sortedWith(compareBy<OrderBlockSignal> { if (it.status == OrderBlockStatus.READY) 0 else 1 }.thenByDescending { it.candleCloseTime }).takeLast(3)
+            .sortedWith(compareBy<OrderBlockSignal> { if (it.status == OrderBlockStatus.READY) 0 else 1 }.thenByDescending { it.candleCloseTime }).take(3)
     }
 }
