@@ -37,9 +37,9 @@ object OrderBlockDataSource {
             val row=ticker.optJSONObject(i) ?: return@mapNotNull null
             val symbol=row.optString("symbol")
             val volume=row.optString("quoteVolume").toDoubleOrNull() ?: return@mapNotNull null
-            symbol.takeIf { it in active && volume >= 5_000_000.0 }
-        }
-        val gate=Semaphore(5)
+            if (symbol in active && volume >= 5_000_000.0) symbol to volume else null
+        }.sortedByDescending { it.second }.take(60).map { it.first }
+        val gate=Semaphore(2)
         val found=coroutineScope {
             liquid.flatMap { symbol -> listOf("5m","15m").map { timeframe -> async {
                 gate.withPermit {
