@@ -98,9 +98,39 @@ internal class BoundedMarketDataCache(
 /** TTLs are intentionally short for live market data and longer only for static metadata. */
 internal object SharedMarketDataHttpCache {
     private val cache = BoundedMarketDataCache()
+    private val requestLock = Any()
+    @Volatile private var nextRequestAtMs: Long = 0L
+    @Volatile private var cooldownUntilMs: Long = 0L
 
     fun get(path: String, loader: () -> String): String =
-        cache.get(path, ttlFor(path), loader)
+        cache.get(path, ttlFor(path)) {
+            waitForRequestSlot()
+            try {
+                loader()
+            } catch (error: Throwable) {
+                val message = error.message.orEmpty()
+                val cooldownMs = when {
+                    message.contains("HTTP 418") -> 15 * 60_000L
+                    message.contains("HTTP 429") -> 2 * 60_000L
+                    else -> 0L
+                }
+                if (cooldownMs > 0L) {
+                    synchronized(requestLock) {
+                        cooldownUntilMs = maxOf(cooldownUntilMs, System.currentTimeMillis() + cooldownMs)
+                    }
+                }
+                throw error
+            }
+        }
+
+    private fun waitForRequestSlot() {
+        synchronized(requestLock) {
+            val now = System.currentTimeMillis()
+            val waitMs = maxOf(cooldownUntilMs - now, nextRequestAtMs - now, 0L)
+            if (waitMs > 0L) Thread.sleep(waitMs)
+            nextRequestAtMs = System.currentTimeMillis() + 150L
+        }
+    }
 
     internal fun ttlFor(path: String): Long = when {
         path.startsWith("/fapi/v1/exchangeInfo") -> 6 * 60 * 60_000L
@@ -116,8 +146,8 @@ internal object SharedMarketDataHttpCache {
         val interval = Regex("(?:^|[?&])interval=([^&]+)").find(path)?.groupValues?.getOrNull(1)
         return when (interval) {
             "1m" -> 20_000L
-            "5m" -> 30_000L
-            "15m" -> 60_000L
+            "5m" -> 4 * 60_000L
+            "15m" -> 4 * 60_000L
             "1h" -> 2 * 60_000L
             "4h" -> 10 * 60_000L
             "1d" -> 30 * 60_000L
