@@ -112,7 +112,10 @@ internal object BinanceFuturesStream {
         // oversized per-symbol subscription URLs or exceeding stream-count limits.
         if (marketSocket == null && !marketConnecting.get()) connectMarket()
         if (publicSocket == null && !publicConnecting.get()) connectPublic()
-        val depthSelection = requestedSymbols.asSequence().map { it.lowercase() }.distinct().take(maxDepthSymbols).sorted().toList()
+        // Scanner screens share this singleton. Merge requested candidates instead of
+        // letting one screen replace another screen's live depth subscriptions.
+        val depthSelection = (requestedDepthSymbols + requestedSymbols.map { it.lowercase() })
+            .distinct().take(maxDepthSymbols).sorted()
         if (depthSelection.isNotEmpty() && depthSelection != requestedDepthSymbols) {
             requestedDepthSymbols = depthSelection
             depthSubscriptionGeneration++
