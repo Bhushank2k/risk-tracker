@@ -53,6 +53,8 @@ object EarlyPumpScannerDataSource {
             if(symbol in universe && volume?.isFinite()==true && price?.isFinite()==true && price>0.0) symbol to (volume to price) else null
         }.toMap()
         val eligible=universe.filter { (tickers[it]?.first ?: 0.0) >= config.minimumQuoteVolumeUsd }
+        // Reuse the process-wide Futures WebSocket feeds for live spread, depth and funding context.
+        BinanceFuturesStream.start(eligible.take(150))
         val premium=JSONArray(get("/fapi/v1/premiumIndex"))
         val funding=(0 until premium.length()).mapNotNull { i ->
             val row=premium.optJSONObject(i) ?: return@mapNotNull null
@@ -78,10 +80,11 @@ object EarlyPumpScannerDataSource {
                     semaphore.withPermit {
                         try {
                             val candles=klines(symbol)
+                            val live = BinanceFuturesStream.microstructure(symbol)
                             val context=EarlyPumpContext(
                                 quoteVolume24h=tickers[symbol]?.first ?: 0.0,
-                                spreadBps=spreads[symbol],
-                                fundingRate=funding[symbol],
+                                spreadBps=live.spreadBps ?: spreads[symbol],
+                                fundingRate=live.fundingRate ?: funding[symbol],
                                 btcChange6hPct=btcChange6h,
                                 openInterestChangePct=null,
                                 orderBookImbalance=null
@@ -101,7 +104,9 @@ object EarlyPumpScannerDataSource {
                         val oi=runCatching { openInterestChange(signal.symbol) }.getOrNull()
                         val imbalance=runCatching { orderBookImbalance(signal.symbol) }.getOrNull()
                         val candleRows=klines(signal.symbol)
-                        val ctx=EarlyPumpContext(signal.quoteVolume24h,signal.spreadBps,signal.fundingRate,btcChange6h,oi,imbalance)
+                        val live = BinanceFuturesStream.microstructure(signal.symbol)
+                        val ctx=EarlyPumpContext(signal.quoteVolume24h,live.spreadBps ?: signal.spreadBps,
+                            live.fundingRate ?: signal.fundingRate,btcChange6h,oi,live.bookImbalance ?: imbalance)
                         EarlyPumpScannerEngine.analyze(signal.symbol,candleRows,ctx,config.copy(minimumScore=0)) ?: signal
                     }
                 }
