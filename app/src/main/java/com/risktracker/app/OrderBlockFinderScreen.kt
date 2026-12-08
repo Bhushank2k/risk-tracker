@@ -40,6 +40,11 @@ fun OrderBlockFinderScreen() {
                 style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Automatically scans liquid contracts every 5 minutes while open. A zone is not an entry signal.",
                 style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                Button(onClick={scan()},enabled=!loading) { Text(if(loading) "Refreshing…" else "Refresh now") }
+                Text(result?.let { "Updated ${java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.getDefault()).format(java.util.Date(it.updatedAt))}" } ?: "Not scanned yet",
+                    style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         item {
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -52,9 +57,9 @@ fun OrderBlockFinderScreen() {
             style=MaterialTheme.typography.labelMedium) }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         error?.let { msg -> item { Text(msg,color=MaterialTheme.colorScheme.error) } }
-        if (!loading && result!=null && readyRows.isEmpty()) item { Text("No READY order-block retest confirmations right now. Fresh and mitigated zones are watch-only; wait for a completed 15m rejection candle.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (!loading && result!=null && readyRows.isEmpty()) item { Text("No READY order-block retest confirmations right now. Fresh and mitigated zones are watch-only; wait for a completed 5m or 15m rejection candle.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) }
         items(rows,key={"${it.symbol}-${it.side}-${it.timeframe}-${it.candleCloseTime}"}) { block ->
-            val key="${block.symbol}-${block.side}-${block.candleCloseTime}"
+            val key="${block.symbol}-${block.side}-${block.timeframe}-${block.candleCloseTime}"
             Card(Modifier.fillMaxWidth().clickable { expanded=if(expanded==key)null else key }) {
                 Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
