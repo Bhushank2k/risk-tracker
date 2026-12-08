@@ -18,18 +18,18 @@ import java.util.Locale
 @Composable
 fun DumpingScannerScreen() {
     val scope= rememberCoroutineScope()
-    var result by remember { mutableStateOf<DumpingScanResult?>(null) }
+    var result by remember { mutableStateOf(PumpDumpScanResultCache.dump) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var selected by remember { mutableStateOf<String?>(null) }
-    var lastUpdated by remember { mutableStateOf<Long?>(null) }
+    var selected by remember { mutableStateOf(PumpDumpScanResultCache.dump?.signals?.firstOrNull()?.symbol) }
+    var lastUpdated by remember { mutableStateOf(PumpDumpScanResultCache.dump?.updatedAt) }
     val config = remember { DumpingConfig() }
     fun scan() {
         if(loading) return
         loading=true; error=null
         scope.launch {
             runCatching { DumpingScannerDataSource.scan(config) }
-                .onSuccess { result=it; selected=it.signals.firstOrNull()?.symbol; lastUpdated=System.currentTimeMillis() }
+                .onSuccess { PumpDumpScanResultCache.dump=it; result=it; selected=it.signals.firstOrNull()?.symbol; lastUpdated=it.updatedAt }
                 .onFailure { error=AppErrorMessage.from(it,"Dumping scan failed. Check connection and retry.") }
             loading=false
         }
