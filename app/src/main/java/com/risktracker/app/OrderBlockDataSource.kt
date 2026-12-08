@@ -41,10 +41,10 @@ object OrderBlockDataSource {
         }
         val gate=Semaphore(5)
         val found=coroutineScope {
-            liquid.map { symbol -> async {
+            liquid.flatMap { symbol -> listOf("5m","15m").map { timeframe -> async {
                 gate.withPermit {
                     runCatching {
-                        val rows=JSONArray(get("/fapi/v1/klines?symbol=$symbol&interval=15m&limit=100"))
+                        val rows=JSONArray(get("/fapi/v1/klines?symbol=$symbol&interval=$timeframe&limit=100"))
                         val now=System.currentTimeMillis()
                         val candles=(0 until rows.length()).mapNotNull { i ->
                             val r=rows.optJSONArray(i) ?: return@mapNotNull null
@@ -52,10 +52,10 @@ object OrderBlockDataSource {
                                 r.getString(3).toDouble(),r.getString(4).toDouble(),r.getString(5).toDouble(),
                                 r.getLong(6),r.getString(7).toDouble(),r.getString(9).toDouble(),r.getString(10).toDouble()) }.getOrNull()
                         }.filter { it.closeTime < now }
-                        OrderBlockEngine.analyze(symbol,candles,"15m")
+                        OrderBlockEngine.analyze(symbol,candles,timeframe)
                     }.getOrDefault(emptyList())
                 }
-            }}.awaitAll().flatten()
+            }} }.awaitAll().flatten()
         }
         OrderBlockScanResult(found.sortedWith(compareBy<OrderBlockSignal>{it.status.ordinal}.thenByDescending{it.candleCloseTime}),
             active.size,liquid.size,System.currentTimeMillis())
