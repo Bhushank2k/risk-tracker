@@ -12,10 +12,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private object OrderBlockScanCache {
+    var latestResult: OrderBlockScanResult? = null
+}
+
 @Composable
 fun OrderBlockFinderScreen() {
     val scope= rememberCoroutineScope()
-    var result by remember { mutableStateOf<OrderBlockScanResult?>(null) }
+    var result by remember { mutableStateOf(OrderBlockScanCache.latestResult) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var side by remember { mutableStateOf("ALL") }
@@ -25,7 +29,7 @@ fun OrderBlockFinderScreen() {
         loading=true; error=null
         scope.launch {
             runCatching { OrderBlockDataSource.scan() }
-                .onSuccess { result=it }
+                .onSuccess { result=it; OrderBlockScanCache.latestResult=it }
                 .onFailure { error=AppErrorMessage.from(it,"Order-block scan failed. Check connection and retry.") }
             loading=false
         }
