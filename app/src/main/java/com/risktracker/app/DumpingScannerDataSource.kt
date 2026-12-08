@@ -38,6 +38,8 @@ object DumpingScannerDataSource {
             if (s in universe && v?.isFinite()==true) s to v else null
         }.toMap()
         val eligible=universe.filter { (volumes[it] ?: 0.0) >= config.minimumQuoteVolumeUsd }
+        // One shared stream manager feeds all scanners; depth is limited to the liquid universe.
+        BinanceFuturesStream.start(eligible.take(150))
         val premium=JSONArray(get("/fapi/v1/premiumIndex"))
         val btcChange=runCatching { val c=klines("BTCUSDT"); if(c.size>=25) (c.last().close/c[c.size-25].close-1)*100 else null }.getOrNull()
         val semaphore=Semaphore(6)
@@ -50,7 +52,9 @@ object DumpingScannerDataSource {
                         val rate=(0 until premium.length()).firstNotNullOfOrNull { i ->
                             premium.optJSONObject(i)?.takeIf { it.optString("symbol")==symbol }?.optString("lastFundingRate")?.toDoubleOrNull()
                         }
-                        DumpingScannerEngine.analyze(symbol,candles,DumpingContext(volumes[symbol] ?: 0.0,null,btcChange,null,null),config.copy(minimumScore=0))
+                        val live = BinanceFuturesStream.microstructure(symbol)
+                        DumpingScannerEngine.analyze(symbol,candles,DumpingContext(volumes[symbol] ?: 0.0,
+                            live.spreadBps,null,btcChange,null,live.bookImbalance),config.copy(minimumScore=0))
                     } catch (cancel:CancellationException) { throw cancel }
                     catch (_:Exception) { failed.incrementAndGet(); null }
                 }
@@ -69,8 +73,9 @@ object DumpingScannerDataSource {
                     val oi=runCatching { openInterestChange(signal.symbol) }.getOrNull()
                     val book=runCatching { orderBookImbalance(signal.symbol) }.getOrNull()
                     val candles=klines(signal.symbol)
+                    val live = BinanceFuturesStream.microstructure(signal.symbol)
                     DumpingScannerEngine.analyze(signal.symbol,candles,DumpingContext(signal.quoteVolume24h,
-                        spreadMap[signal.symbol],btcChange,oi,book),config.copy(minimumScore=0)) ?: signal
+                        live.spreadBps ?: spreadMap[signal.symbol],btcChange,oi,live.bookImbalance ?: book),config.copy(minimumScore=0)) ?: signal
                 }
             } }.awaitAll()
         }
