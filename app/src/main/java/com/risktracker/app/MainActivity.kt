@@ -114,6 +114,7 @@ private fun pageIcon(destination: Int): ImageVector = when (destination) {
     40 -> Icons.Filled.ShowChart
     41 -> Icons.Filled.ShowChart
     42 -> Icons.Filled.Warning
+    43 -> Icons.Filled.ShowChart
     else -> Icons.Filled.Apps
 }
 
@@ -297,6 +298,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 40 -> "Trading Analytics"
                 41 -> "Pump & Dump Radar"
                 42 -> "Pump & Dump Radar"
+                43 -> "Order Block Finder"
                 else -> "Explore"
             }
 
@@ -469,6 +471,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 40 -> TradingAnalyticsScreen(exchangeFills, exchangeSyncStatus, entries, trades, importedPnl)
                 41 -> PumpDumpRadarScreen()
                 42 -> PumpDumpRadarScreen()
+                43 -> OrderBlockFinderScreen()
                 2 -> CombinedTradingCalculatorScreen(
                     input = input,
                     accountEquity = BinanceAccountSnapshotStore(context).load()?.let { it.spot.valueUsdt + it.futures.totalEquity },
