@@ -22,13 +22,14 @@ fun DumpingScannerScreen() {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
+    var lastUpdated by remember { mutableStateOf<Long?>(null) }
     val config = remember { DumpingConfig() }
     fun scan() {
         if(loading) return
         loading=true; error=null
         scope.launch {
             runCatching { DumpingScannerDataSource.scan(config) }
-                .onSuccess { result=it; selected=it.signals.firstOrNull()?.symbol }
+                .onSuccess { result=it; selected=it.signals.firstOrNull()?.symbol; lastUpdated=System.currentTimeMillis() }
                 .onFailure { error=AppErrorMessage.from(it,"Dumping scan failed. Check connection and retry.") }
             loading=false
         }
@@ -41,11 +42,20 @@ fun DumpingScannerScreen() {
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item {
             Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                Text("Binance Dumping Detection",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("Binance Dumping Detection",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold, modifier=Modifier.weight(1f))
+                    Button(onClick={ scan() }, enabled=!loading) {
+                        if (loading) CircularProgressIndicator(modifier=Modifier.size(16.dp), strokeWidth=2.dp)
+                        else Text("Refresh")
+                    }
+                }
+                Text(lastUpdated?.let { "Last updated: "+SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(it)) } ?: "Not scanned yet",
+                    style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("USDⓈ-M USDT perpetuals · completed 15m candles · distribution and downside-risk monitoring",
                     style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if(error!=null) item { Text(error!!, color=MaterialTheme.colorScheme.error, style=MaterialTheme.typography.bodySmall) }
         item { Text("Automatic mode · scans all active USDT perpetuals every 5 minutes while open. Built-in liquidity, spread and scoring rules are applied automatically; no manual thresholds.", style=MaterialTheme.typography.bodySmall, color=MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
             Card { Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
