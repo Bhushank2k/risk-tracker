@@ -112,6 +112,7 @@ private fun pageIcon(destination: Int): ImageVector = when (destination) {
     38 -> Icons.Filled.AccountBalanceWallet
     39 -> Icons.Filled.ShowChart
     40 -> Icons.Filled.ShowChart
+    44 -> Icons.Filled.TrendingDown
     41 -> Icons.Filled.ShowChart
     42 -> Icons.Filled.Warning
     43 -> Icons.Filled.ShowChart
@@ -251,7 +252,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 }
             }
         }
-        if ((tab == 1 || tab == 40) && credentialsAvailable) {
+        if ((tab == 1 || tab == 40 || tab == 44) && credentialsAvailable) {
             // A background WorkManager run may have updated disk while this Activity was alive.
             // Reload persisted fills on entering History or Analytics, even when a new API request is throttled.
             exchangeFills = BinanceAutoJournalStore.load(context)
@@ -296,6 +297,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 37 -> "Daily Target & Risk"
                 38 -> "India Business Tax Center"
                 40 -> "Trading Analytics"
+                44 -> "Post-Loss Analyzer"
                 41 -> "Pump & Dump Radar"
                 42 -> "Pump & Dump Radar"
                 43 -> "Order Block Finder"
@@ -469,6 +471,7 @@ fun App(store: Store, themeMode: String, onThemeModeChange: (String) -> Unit) {
                 }
                 1 -> TradeJournalScreen(exchangeFills)
                 40 -> TradingAnalyticsScreen(exchangeFills, exchangeSyncStatus, entries, trades, importedPnl)
+                44 -> PostLossAnalyzerScreen(exchangeFills)
                 41 -> PumpDumpRadarScreen()
                 42 -> PumpDumpRadarScreen()
                 43 -> OrderBlockFinderScreen()
